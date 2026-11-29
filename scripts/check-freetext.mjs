@@ -5,6 +5,8 @@
  *   with RE2-compatible JS RegExp (no lookaround) and compares the result with expect;
  *   an absent key or a null value means the value is not decoded, and expect: null means
  *   not an MECP message
+ * - Encodes each freetext/canonical.json input in §6.6 canonical form and checks it matches
+ *   canonical, decodes to the same values as the input, and re-encodes to itself
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -14,6 +16,7 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SPEC = readFileSync(join(ROOT, 'SPEC.md'), 'utf8');
 const patterns = JSON.parse(readFileSync(join(ROOT, 'freetext/patterns.json'), 'utf8'));
 const tests = JSON.parse(readFileSync(join(ROOT, 'freetext/tests.json'), 'utf8'));
+const canonicalCases = JSON.parse(readFileSync(join(ROOT, 'freetext/canonical.json'), 'utf8'));
 
 /** §6.1 rule 5 decode order (claimed tokens; later overlaps fail). */
 const DECODE_ORDER = [
@@ -293,19 +296,100 @@ function deepEqual(a, b) {
   return canonical(a) === canonical(b);
 }
 
-/** Every convention value a decoder extracts from a message, or null if it is not an MECP message. */
-function decodeMessage(input) {
+/** The envelope and each decoded convention in decode order, or null if it is not an MECP message. */
+function decodeClaims(input) {
   const env = extractEnvelope(input);
   if (!env) return null;
-  const got = {};
+  const claims = [];
   const claimed = new Set();
   for (const name of DECODE_ORDER) {
     const result = decodeConvention(name, env.freetext, env.codes, claimed);
     if (!result) continue;
-    Object.assign(got, result.value);
+    claims.push({ name, ...result });
     claimRange(claimed, result.lo, result.hi);
   }
-  return got;
+  return { env, claims, claimed };
+}
+
+/** Every convention value a decoder extracts from a message, or null if it is not an MECP message. */
+function decodeMessage(input) {
+  const decoded = decodeClaims(input);
+  if (!decoded) return null;
+  return Object.assign({}, ...decoded.claims.map((c) => c.value));
+}
+
+/** §6.6 GPS coordinate form. Intl formats decimal strings exactly; its default rounding is half away from zero. */
+const CANONICAL_COORDINATE = new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 6,
+  useGrouping: false,
+  signDisplay: 'negative',
+});
+
+function canonicalDuration(minutes) {
+  if (minutes % 1440 === 0) return `${minutes / 1440}d`;
+  if (minutes % 60 === 0) return `${minutes / 60}h`;
+  if (minutes > 60) return `${Math.floor(minutes / 60)}h${minutes % 60}min`;
+  return `${minutes}min`;
+}
+
+/** §6.6 table: one claimed convention in canonical form. */
+function canonicalConvention({ name, value, lo, hi }, freetext) {
+  switch (name) {
+    case 'appDesignator':
+      return value.appDesignator;
+    case 'gps': {
+      const m = freetext.slice(lo, hi).match(new RegExp(`^(?:${patterns.gps.decode})`));
+      return `${CANONICAL_COORDINATE.format(m[1])},${CANONICAL_COORDINATE.format(m[2])}`;
+    }
+    case 'timestamp':
+      return `@${value.timestamp.replace(':', '')}`;
+    case 'language':
+      return `@${value.language}`;
+    case 'callsign':
+      return `~${value.callsign}`;
+    case 'reference':
+      return `#${canonicalReference(value.reference)}`;
+    case 'pax':
+      return `${value.pax}pax`;
+    case 'duration':
+      return canonicalDuration(value.duration);
+    default:
+      throw new Error(`no canonical form for ${name}`);
+  }
+}
+
+/** §6.1 reference identity: case-insensitive, `_` is `-`. */
+function canonicalReference(tag) {
+  return tag.toLowerCase().replace(/_/g, '-');
+}
+
+/** §6.6 rule 3: whitespace that collapses to one space in the remaining freetext. */
+const CANONICAL_SPACE_RUN = /[\t \u00A0\u1680\u2000-\u200A\u202F\u205F\u3000\uFEFF]+/g;
+
+/** §6.6 canonical form of a message, or null if it is not an MECP message. */
+function encodeCanonical(input) {
+  const decoded = decodeClaims(input);
+  if (!decoded) return null;
+  const { env, claims, claimed } = decoded;
+  // claimed holds UTF-16 indices, so split by code unit, not code point.
+  const remaining = env.freetext
+    .split('')
+    .filter((_, i) => !claimed.has(i))
+    .join('')
+    .replace(CANONICAL_SPACE_RUN, ' ')
+    .replace(/^ | $/g, '');
+  return [
+    `MECP/${env.severity}/${[...env.codes].sort().join(' ')}`,
+    ...claims.map((c) => canonicalConvention(c, env.freetext)),
+    ...(remaining ? [remaining] : []),
+  ].join(' ');
+}
+
+/** Decoded values compared by convention identity (reference tags are case-insensitive, `_` is `-`). */
+function sameMeaning(a, b) {
+  const identity = (v) => v && (v.reference ? { ...v, reference: canonicalReference(v.reference) } : v);
+  return deepEqual(identity(a), identity(b));
 }
 
 function runSuite() {
@@ -332,11 +416,29 @@ function runSuite() {
     }
   }
 
+  for (const t of canonicalCases) {
+    const label = `${t.title} (${JSON.stringify(t.input)})`;
+    const got = encodeCanonical(t.input);
+    if (got !== t.canonical) {
+      errors.push(`${label}: expected canonical ${JSON.stringify(t.canonical)}, got ${JSON.stringify(got)}`);
+    }
+    if (t.canonical === null) continue;
+    if (!sameMeaning(decodeMessage(t.canonical), decodeMessage(t.input))) {
+      errors.push(`${label}: canonical ${JSON.stringify(t.canonical)} decodes differently from the input`);
+    }
+    const again = encodeCanonical(t.canonical);
+    if (again !== t.canonical) {
+      errors.push(`${label}: canonical ${JSON.stringify(t.canonical)} is not stable, re-encodes to ${JSON.stringify(again)}`);
+    }
+  }
+
   if (errors.length) {
     console.error(`freetext check failed (${errors.length}):\n` + errors.map((e) => `  - ${e}`).join('\n'));
     process.exit(1);
   }
-  console.log(`freetext check passed (${tests.length} cases, patterns present in SPEC.md).`);
+  console.log(
+    `freetext check passed (${tests.length} decode cases, ${canonicalCases.length} canonical cases, patterns present in SPEC.md).`,
+  );
 }
 
 const USAGE = 'usage: node scripts/check-freetext.mjs [--decode < messages.txt]';
