@@ -1,36 +1,95 @@
 /**
  * Conformance harness for §6.1 freetext patterns.
- * - Asserts every pattern string in freetext/patterns.json appears verbatim in the brief
- * - Runs freetext/tests.json cases with RE2-compatible JS RegExp (no lookaround)
+ * - Asserts every pattern string in freetext/patterns.json appears verbatim in SPEC.md
+ * - Decodes every convention in each freetext/tests.json input
+ *   with RE2-compatible JS RegExp (no lookaround) and compares the result with expect;
+ *   an absent key or a null value means the value is not decoded, and expect: null means
+ *   not an MECP message
+ * - Encodes each freetext/canonical.json input in §6.6 canonical form and checks it matches
+ *   canonical, decodes to the same values as the input, and re-encodes to itself
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
-const BRIEF = readFileSync(join(ROOT, 'MECP_Comprehensive_Brief.md'), 'utf8');
+const SPEC = readFileSync(join(ROOT, 'SPEC.md'), 'utf8');
 const patterns = JSON.parse(readFileSync(join(ROOT, 'freetext/patterns.json'), 'utf8'));
 const tests = JSON.parse(readFileSync(join(ROOT, 'freetext/tests.json'), 'utf8'));
+const canonicalCases = JSON.parse(readFileSync(join(ROOT, 'freetext/canonical.json'), 'utf8'));
 
-/** Boundary class B from §6.1 rule 4. */
-const B_CLASS =
-  '[\\t\\n\\f\\r ,.;:!?\'"()\\[\\]{}\\u00A0\\u1680\\u2000-\\u200A\\u202F\\u205F\\u3000\\u060C\\u061B\\u061F\\u06D4\\u00AB\\u00BB\\u2013\\u2014\\u2018-\\u201D\\u2026\\u3001\\u3002\\u300C-\\u300F\\u3010\\u3011\\uFF01\\uFF08\\uFF09\\uFF0C\\uFF0E\\uFF1A\\uFF1B\\uFF1F]';
+/** §6.1 rule 5 decode order (claimed tokens; later overlaps fail). */
+const DECODE_ORDER = [
+  'appDesignator',
+  'gps',
+  'timestamp',
+  'language',
+  'callsign',
+  'reference',
+  'pax',
+  'duration',
+];
+
+/** Boundary class B, read from §6.1 rule 4 so the harness cannot drift from SPEC.md. */
+function boundaryClass() {
+  const rule = SPEC.split('\n').find((line) => line.startsWith('4. Decoding patterns'));
+  if (!rule?.includes(', a space') || !/one of `[^`]+`/.test(rule)) {
+    throw new Error('Cannot read the boundary list B from §6.1 rule 4 in SPEC.md; update boundaryClass() to match its wording.');
+  }
+  const controls = [...rule.slice(0, rule.indexOf(', a space')).matchAll(/`(\\[tnfr])`/g)].map((m) => m[1]);
+  const ascii = rule.match(/one of `([^`]+)`/)[1].split(' ').map((c) => c.replace(/[\\[\]^-]/g, '\\$&'));
+  const codePoints = [...rule.matchAll(/U\+([0-9A-F]{4})(?:–U\+([0-9A-F]{4}))?/g)].map(([, lo, hi]) =>
+    hi ? `\\u${lo}-\\u${hi}` : `\\u${lo}`,
+  );
+  return `[${controls.join('')} ${ascii.join('')}${codePoints.join('')}]`;
+}
+const B_CLASS = boundaryClass();
 const B_ONE = new RegExp(`^${B_CLASS}$`);
 const MESSAGE_RE = new RegExp(patterns.message.decode);
 
+/** §6.1 decoder preprocessing: remove at most one trailing `\n`, `\r`, or `\r\n`. */
+function stripTrailingLineEnding(input) {
+  if (input.endsWith('\r\n')) return input.slice(0, -2);
+  if (input.endsWith('\n') || input.endsWith('\r')) return input.slice(0, -1);
+  return input;
+}
+
 function extractEnvelope(input) {
-  const m = input.match(MESSAGE_RE);
+  const m = stripTrailingLineEnding(input).match(MESSAGE_RE);
   if (!m) return null;
   return { severity: m[1], codes: m[2].split(' '), freetext: m[3] ?? '' };
 }
 
+/** Token extent: match minus one-code-point boundary on each side (rule 7). */
+function tokenSpan(m, absIndex) {
+  const full = m[0];
+  let lo = absIndex;
+  let hi = absIndex + full.length;
+  if (full.length > 0 && B_ONE.test(full[0])) lo += 1;
+  if (hi > lo && B_ONE.test(full[full.length - 1])) hi -= 1;
+  return [lo, hi];
+}
+
+function overlapsClaimed(lo, hi, claimed) {
+  for (let i = lo; i < hi; i++) {
+    if (claimed.has(i)) return true;
+  }
+  return false;
+}
+
+function claimRange(claimed, lo, hi) {
+  for (let i = lo; i < hi; i++) claimed.add(i);
+}
+
 /**
- * Find the first decode match that passes validate().
- * Wrapped as (?:^|B)(pattern)(?:B|$). On validation failure, resume after the
+ * Find the first decode match that passes validate() and does not overlap claimed.
+ * Wrapped as (?:^|B)(pattern)(?:B|$). On validation/overlap failure, resume after the
  * token (full match minus trailing B), per rule 6.
  */
-function firstValidMatch(pattern, freetext, validate) {
-  const re = new RegExp(`(?:^|${B_CLASS})(?:${pattern})(?:${B_CLASS}|$)`);
+function firstValidMatch(pattern, freetext, validate, claimed) {
+  // `d` gives capture indices so Additional Validation can inspect characters
+  // before group 1 (e.g. R03 decimal-fraction rejection).
+  const re = new RegExp(`(?:^|${B_CLASS})(?:${pattern})(?:${B_CLASS}|$)`, 'd');
   let pos = 0;
   while (pos <= freetext.length) {
     const slice = freetext.slice(pos);
@@ -40,20 +99,54 @@ function firstValidMatch(pattern, freetext, validate) {
     const abs = pos + m.index;
     const full = m[0];
     const usedRightB = B_ONE.test(full[full.length - 1]);
+    const [lo, hi] = tokenSpan(m, abs);
+    const resume = Math.max(abs + full.length - (usedRightB ? 1 : 0), abs + 1);
 
-    if (validate && !validate(m)) {
-      pos = Math.max(abs + full.length - (usedRightB ? 1 : 0), abs + 1);
+    if (overlapsClaimed(lo, hi, claimed)) {
+      pos = resume;
       continue;
     }
+    if (validate && !validate(m, { freetext, pos })) {
+      pos = resume;
+      continue;
+    }
+    m.index = abs;
+    m.tokenLo = lo;
+    m.tokenHi = hi;
     return m;
   }
   return null;
+}
+
+/** True when group 1 is the fractional part of a decimal (digit + .|, before it). */
+function isDecimalFraction(freetext, group1Start) {
+  const before = freetext[group1Start - 1];
+  const before2 = freetext[group1Start - 2];
+  return (before === '.' || before === ',') && before2 >= '0' && before2 <= '9';
+}
+
+/**
+ * True when group 1 is the minute field of an `H:MM` / `@H:MM` clock
+ * (with or without `@`; covers glued forms where timestamp cannot claim).
+ */
+function isColonClockMinutes(freetext, group1Start, digits) {
+  if (freetext[group1Start - 1] !== ':') return false;
+  if (!/^[0-5][0-9]$/.test(digits)) return false;
+  // Hour immediately before the colon; `@` is optional.
+  return /(?:^|[^0-9])([01]?[0-9]|2[0-3])$/.test(freetext.slice(0, group1Start - 1));
 }
 
 function validateGps(m) {
   const lat = Number(m[1]);
   const lon = Number(m[2]);
   return Number.isFinite(lat) && Number.isFinite(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;
+}
+
+function validatePax(m, { freetext, pos }) {
+  const group1Start = pos + m.indices[1][0];
+  if (isDecimalFraction(freetext, group1Start)) return false;
+  if (isColonClockMinutes(freetext, group1Start, m[1])) return false;
+  return true;
 }
 
 function validateCallsign(m) {
@@ -73,55 +166,106 @@ function toMinutes(kind, m) {
       return a;
     case 'd':
       return a * 1440;
-    case 's':
-      return Math.max(1, Math.ceil(a / 60));
     default:
       return NaN;
   }
 }
 
-function decodeConvention(name, freetext, codes) {
+function scopeApplies(spec, codes) {
+  if (spec.scopeCategory) {
+    return codes.some((c) => c[0] === spec.scopeCategory && /^[A-Z][0-9]{2}$/.test(c));
+  }
+  if (spec.scope) return codes.includes(spec.scope);
+  return true;
+}
+
+/** @returns {{ value: object, lo: number, hi: number } | null} */
+function decodeConvention(name, freetext, codes, claimed) {
   const spec = patterns[name];
   if (!spec) throw new Error(`unknown convention ${name}`);
-  if (spec.scope && !codes.includes(spec.scope)) return null;
+  if (!scopeApplies(spec, codes)) return null;
+
+  if (name === 'appDesignator') {
+    // First freetext token only (Additional Validation: match index 0).
+    const m = firstValidMatch(spec.decode, freetext, null, claimed);
+    if (!m || m.index !== 0) return null;
+    return { value: { appDesignator: m[1] }, lo: m.tokenLo, hi: m.tokenHi };
+  }
 
   if (name === 'duration') {
-    const kinds = ['hm', 'h', 'min', 'd', 's', 'bare'];
-    for (let i = 0; i < spec.decode.length; i++) {
+    const kinds = ['hm', 'h', 'min', 'd', 'bare'];
+    let best = null;
+    spec.decode.forEach((pat, i) => {
+      // The bare number (last) is a fallback, used only when no unit-bearing value matches.
+      if (best && kinds[i] === 'bare') return;
       const kind = kinds[i];
-      const pat = spec.decode[i];
-      if (kind === 'bare') {
-        const m = freetext.match(new RegExp(pat.replace('(?:B|$)', `(?:${B_CLASS}|$)`)));
-        if (!m) continue;
-        const mins = toMinutes('bare', m);
-        if (mins >= 1) return { duration: mins };
-        continue;
-      }
-      const m = firstValidMatch(pat, freetext, (mm) => {
-        const mins = toMinutes(kind, mm);
-        return mins >= 1;
-      });
-      if (m) return { duration: toMinutes(kind, m) };
-    }
-    return null;
+      const m = firstValidMatch(
+        pat,
+        freetext,
+        (mm, ctx) => {
+          if (!(toMinutes(kind, mm) > 0)) return false;
+          const group1Start = ctx.pos + mm.indices[1][0];
+          if (isColonClockMinutes(freetext, group1Start, mm[1])) return false;
+          if (kind === 'bare') {
+            // Group 2 present (47.3769), or `.`/`,` used as B before more digits (1.5h).
+            if (mm[2] !== undefined) return false;
+            const group1End = ctx.pos + mm.indices[1][1];
+            const sep = freetext[group1End];
+            const next = freetext[group1End + 1];
+            if ((sep === '.' || sep === ',') && next >= '0' && next <= '9') return false;
+            // Clock-shaped `H:MM` without `@` is not a bare ETA (`R03 14:30`).
+            // Only the next two characters need form a minute value; further digits
+            // do not revive the match (`R03 14:300` also fails).
+            if (sep === ':' && /^[0-5][0-9]/.test(freetext.slice(group1End + 1))) return false;
+            // Overlap with an earlier person-count claim is handled by rule 5 claiming.
+            return true;
+          }
+          // Patterns 1–4: reject a number that is only the fractional part of a decimal.
+          return !isDecimalFraction(freetext, group1Start);
+        },
+        claimed,
+      );
+      // First by position; on a tie the earlier pattern (already in best) wins.
+      if (m && (!best || m.index < best.m.index)) best = { m, kind };
+    });
+    if (!best) return null;
+    return {
+      value: { duration: toMinutes(best.kind, best.m) },
+      lo: best.m.tokenLo,
+      hi: best.m.tokenHi,
+    };
   }
 
   const validate =
-    spec.validate === 'gps' ? validateGps : spec.validate === 'callsign' ? validateCallsign : null;
-  const m = firstValidMatch(spec.decode, freetext, validate);
+    spec.validate === 'gps'
+      ? validateGps
+      : spec.validate === 'callsign'
+        ? validateCallsign
+        : spec.validate === 'pax'
+          ? validatePax
+          : null;
+  const m = firstValidMatch(spec.decode, freetext, validate, claimed);
   if (!m) return null;
+  let value;
   if (name === 'timestamp') {
-    return { timestamp: `${String(Number(m[1])).padStart(2, '0')}:${m[2]}` };
+    value = { timestamp: `${String(Number(m[1])).padStart(2, '0')}:${m[2]}` };
+  } else if (name === 'pax') {
+    value = { pax: Number(m[1]) };
+  } else if (name === 'gps') {
+    value = { gps: { lat: Number(m[1]), lon: Number(m[2]) } };
+  } else if (name === 'language') {
+    value = { language: m[1].toLowerCase().replace(/_/g, '-') };
+  } else if (name === 'callsign') {
+    value = { callsign: m[1].toUpperCase() };
+  } else if (name === 'reference') {
+    value = { reference: m[1] };
+  } else {
+    return null;
   }
-  if (name === 'pax') return { pax: Number(m[1]) };
-  if (name === 'gps') return { gps: { lat: Number(m[1]), lon: Number(m[2]) } };
-  if (name === 'language') return { language: m[1].toLowerCase().replace(/_/g, '-') };
-  if (name === 'callsign') return { callsign: m[1].toUpperCase() };
-  if (name === 'reference') return { reference: m[1] };
-  return null;
+  return { value, lo: m.tokenLo, hi: m.tokenHi };
 }
 
-function assertPatternsInBrief() {
+function assertPatternsInSpec() {
   const missing = [];
   for (const [name, spec] of Object.entries(patterns)) {
     const list = [];
@@ -130,42 +274,195 @@ function assertPatternsInBrief() {
     if (typeof spec.decode === 'string') list.push(spec.decode);
     if (Array.isArray(spec.decode)) list.push(...spec.decode);
     for (const p of list) {
-      if (!BRIEF.includes(p)) missing.push(`${name}: ${p}`);
+      if (!SPEC.includes(p)) missing.push(`${name}: ${p}`);
     }
   }
   return missing;
 }
 
+/** JSON with object keys sorted, so key order does not affect comparison. */
+function canonical(v) {
+  if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
+  if (v && typeof v === 'object') {
+    return `{${Object.keys(v)
+      .sort()
+      .map((k) => `${JSON.stringify(k)}:${canonical(v[k])}`)
+      .join(',')}}`;
+  }
+  return JSON.stringify(v);
+}
+
 function deepEqual(a, b) {
-  return JSON.stringify(a) === JSON.stringify(b);
+  return canonical(a) === canonical(b);
 }
 
-const errors = [];
-for (const m of assertPatternsInBrief()) {
-  errors.push(`pattern not found verbatim in brief: ${m}`);
+/** The envelope and each decoded convention in decode order, or null if it is not an MECP message. */
+function decodeClaims(input) {
+  const env = extractEnvelope(input);
+  if (!env) return null;
+  const claims = [];
+  const claimed = new Set();
+  for (const name of DECODE_ORDER) {
+    const result = decodeConvention(name, env.freetext, env.codes, claimed);
+    if (!result) continue;
+    claims.push({ name, ...result });
+    claimRange(claimed, result.lo, result.hi);
+  }
+  return { env, claims, claimed };
 }
 
-for (const t of tests) {
-  if (t.convention === 'message') {
-    const got = { valid: !!extractEnvelope(t.input) };
-    if (!deepEqual(got, t.expect)) {
-      errors.push(`${t.input}: expected ${JSON.stringify(t.expect)}, got ${JSON.stringify(got)}`);
+/** Every convention value a decoder extracts from a message, or null if it is not an MECP message. */
+function decodeMessage(input) {
+  const decoded = decodeClaims(input);
+  if (!decoded) return null;
+  return Object.assign({}, ...decoded.claims.map((c) => c.value));
+}
+
+/** §6.6 GPS coordinate form. Intl formats decimal strings exactly; its default rounding is half away from zero. */
+const CANONICAL_COORDINATE = new Intl.NumberFormat('en-US', {
+  minimumFractionDigits: 1,
+  maximumFractionDigits: 6,
+  useGrouping: false,
+  signDisplay: 'negative',
+});
+
+function canonicalDuration(minutes) {
+  if (minutes % 1440 === 0) return `${minutes / 1440}d`;
+  if (minutes % 60 === 0) return `${minutes / 60}h`;
+  if (minutes > 60) return `${Math.floor(minutes / 60)}h${minutes % 60}min`;
+  return `${minutes}min`;
+}
+
+/** §6.6 table: one claimed convention in canonical form. */
+function canonicalConvention({ name, value, lo, hi }, freetext) {
+  switch (name) {
+    case 'appDesignator':
+      return value.appDesignator;
+    case 'gps': {
+      const m = freetext.slice(lo, hi).match(new RegExp(`^(?:${patterns.gps.decode})`));
+      return `${CANONICAL_COORDINATE.format(m[1])},${CANONICAL_COORDINATE.format(m[2])}`;
     }
-    continue;
-  }
-  const env = extractEnvelope(t.input);
-  if (!env) {
-    errors.push(`${t.input}: envelope failed unexpectedly`);
-    continue;
-  }
-  const got = decodeConvention(t.convention, env.freetext, env.codes) ?? {};
-  if (!deepEqual(got, t.expect)) {
-    errors.push(`${t.convention} ${t.input}: expected ${JSON.stringify(t.expect)}, got ${JSON.stringify(got)}`);
+    case 'timestamp':
+      return `@${value.timestamp.replace(':', '')}`;
+    case 'language':
+      return `@${value.language}`;
+    case 'callsign':
+      return `~${value.callsign}`;
+    case 'reference':
+      return `#${canonicalReference(value.reference)}`;
+    case 'pax':
+      return `${value.pax}pax`;
+    case 'duration':
+      return canonicalDuration(value.duration);
+    default:
+      throw new Error(`no canonical form for ${name}`);
   }
 }
 
-if (errors.length) {
-  console.error(`freetext check failed (${errors.length}):\n` + errors.map((e) => `  - ${e}`).join('\n'));
-  process.exit(1);
+/** §6.1 reference identity: case-insensitive, `_` is `-`. */
+function canonicalReference(tag) {
+  return tag.toLowerCase().replace(/_/g, '-');
 }
-console.log(`freetext check passed (${tests.length} cases, patterns present in brief).`);
+
+/** §6.6 rule 3: whitespace that collapses to one space in the remaining freetext. */
+const CANONICAL_SPACE_RUN = /[\t \u00A0\u1680\u2000-\u200A\u202F\u205F\u3000\uFEFF]+/g;
+
+/** §6.6 canonical form of a message, or null if it is not an MECP message. */
+function encodeCanonical(input) {
+  const decoded = decodeClaims(input);
+  if (!decoded) return null;
+  const { env, claims, claimed } = decoded;
+  // claimed holds UTF-16 indices, so split by code unit, not code point.
+  const remaining = env.freetext
+    .split('')
+    .filter((_, i) => !claimed.has(i))
+    .join('')
+    .replace(CANONICAL_SPACE_RUN, ' ')
+    .replace(/^ | $/g, '');
+  return [
+    `MECP/${env.severity}/${[...env.codes].sort().join(' ')}`,
+    ...claims.map((c) => canonicalConvention(c, env.freetext)),
+    ...(remaining ? [remaining] : []),
+  ].join(' ');
+}
+
+/** Decoded values compared by convention identity (reference tags are case-insensitive, `_` is `-`). */
+function sameMeaning(a, b) {
+  const identity = (v) => v && (v.reference ? { ...v, reference: canonicalReference(v.reference) } : v);
+  return deepEqual(identity(a), identity(b));
+}
+
+function runSuite() {
+  const errors = [];
+  for (const m of assertPatternsInSpec()) {
+    errors.push(`pattern not found verbatim in SPEC.md: ${m}`);
+  }
+
+  for (const name of DECODE_ORDER) {
+    if (!patterns[name]) errors.push(`DECODE_ORDER names unknown convention: ${name}`);
+  }
+  for (const name of Object.keys(patterns)) {
+    if (name !== 'message' && !DECODE_ORDER.includes(name)) {
+      errors.push(`convention ${name} missing from DECODE_ORDER`);
+    }
+  }
+
+  for (const t of tests) {
+    const got = decodeMessage(t.input);
+    // "x": null states that x is not decoded, the same as leaving x out.
+    const expect = t.expect && Object.fromEntries(Object.entries(t.expect).filter(([, v]) => v !== null));
+    if (!deepEqual(got, expect)) {
+      errors.push(`${t.title} (${JSON.stringify(t.input)}): expected ${JSON.stringify(t.expect)}, got ${JSON.stringify(got)}`);
+    }
+  }
+
+  for (const t of canonicalCases) {
+    const label = `${t.title} (${JSON.stringify(t.input)})`;
+    const got = encodeCanonical(t.input);
+    if (got !== t.canonical) {
+      errors.push(`${label}: expected canonical ${JSON.stringify(t.canonical)}, got ${JSON.stringify(got)}`);
+    }
+    if (t.canonical === null) continue;
+    if (!sameMeaning(decodeMessage(t.canonical), decodeMessage(t.input))) {
+      errors.push(`${label}: canonical ${JSON.stringify(t.canonical)} decodes differently from the input`);
+    }
+    const again = encodeCanonical(t.canonical);
+    if (again !== t.canonical) {
+      errors.push(`${label}: canonical ${JSON.stringify(t.canonical)} is not stable, re-encodes to ${JSON.stringify(again)}`);
+    }
+  }
+
+  if (errors.length) {
+    console.error(`freetext check failed (${errors.length}):\n` + errors.map((e) => `  - ${e}`).join('\n'));
+    process.exit(1);
+  }
+  console.log(
+    `freetext check passed (${tests.length} decode cases, ${canonicalCases.length} canonical cases, patterns present in SPEC.md).`,
+  );
+}
+
+const USAGE = 'usage: node scripts/check-freetext.mjs [--decode < messages.txt]';
+
+/**
+ * --decode: run the reference decoder on messages from stdin, one per line (blank lines
+ * skipped), instead of the suite. Prints one JSON line per message, {"input": ..., "decoded": ...},
+ * where decoded is every convention value decoded (as in tests.json expect), or null when it is
+ * not an MECP message.
+ */
+function runDecode() {
+  const inputs = readFileSync(0, 'utf8')
+    .split(/\r?\n/)
+    .filter((line) => line.trim() !== '');
+  const lines = inputs.map((input) => JSON.stringify({ input, decoded: decodeMessage(input) }));
+  if (lines.length) process.stdout.write(lines.join('\n') + '\n');
+}
+
+const args = process.argv.slice(2);
+if (args.length === 0) {
+  runSuite();
+} else if (args.length === 1 && args[0] === '--decode') {
+  runDecode();
+} else {
+  console.error(USAGE);
+  process.exitCode = 2;
+}

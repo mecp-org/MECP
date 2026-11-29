@@ -4,6 +4,76 @@ All notable changes to MECP will be documented in this file.
 
 ## [Unreleased]
 
+### Protocol
+- **11 new codes** (109 → **120**): `M17` Heat stroke, `M18` Stroke, `M19` Head trauma, `M20` Medical evacuation needed, `S07` Need shelter / space for [N]pax, `D05` End of test, `T18` Railroad track damage / derailment, `T19` Dam damaged / collapsed, `T20` Power line / tower down, `W07` Tornado, `W08` Tropical cyclone / hurricane — suggested by [@rneese1969](https://github.com/rneese1969) (Rich, N4CNR) via [#7](https://github.com/mecp-org/MECP/issues/7); EmComm remaps / jurisdiction-specific codes rejected (append-only, worldwide)
+- Clarify §8: `isDrill` is set only by `D01`/`D02`; `D03`/`D05` end markers and `D04` do not; drill range is D01–D05 ([#54](https://github.com/mecp-org/MECP/pull/54))
+- Letter **U** is Private Use (`U01`–`U99`): no shared MECP meanings, not in language packs ([#50](https://github.com/mecp-org/MECP/issues/50))
+- Scoped **app designator** convention: when any `U` code is present, the first freetext token (`[a-z][a-z0-9-]{0,31}`) names the app so clients MAY dispatch ([#50](https://github.com/mecp-org/MECP/issues/50))
+- **Meaning change:** freetext conventions decode in a fixed order and claim their tokens; a later match that overlaps claimed characters fails (rule 6). GPS/timestamp before person count, and person count before duration, so coordinates and `@H:MM` are not re-read as headcounts or ETAs ([#52](https://github.com/mecp-org/MECP/issues/52), subsumes the digit-overlap intent of [#48](https://github.com/mecp-org/MECP/issues/48))
+- **Meaning change:** person count must not read a decimal fraction (`1.5 pax` is not 5 people) or glued `@H:MM` minutes (`@6:30pax`); unit-bearing duration must not read those same colon minutes (`@6:30h`, `@14:30min`)
+- **Meaning change:** an R03 bare number must not be the hour of a colon clock (`R03 14:30` / `ETA 14:30` are not 14-minute ETAs; use `@1430` for time); the next two characters after `:` are what count (`R03 14:300` also fails)
+- **Meaning change:** person count and unit-bearing duration must not read colon-clock minutes even without `@` (`14:30 pax`, `14:30h`)
+- Canonical form (§6.6): one encoded string per decoded message — codes in ASCII order, conventions in decode order, then the remaining freetext; [`freetext/canonical.json`](freetext/canonical.json) gives the canonical string for every `tests.json` input ([#57](https://github.com/mecp-org/MECP/issues/57))
+
+### Docs
+- Documentation structure for three audiences ([#55](https://github.com/mecp-org/MECP/issues/55), [#56](https://github.com/mecp-org/MECP/pull/56)): normative wire format in [`SPEC.md`](SPEC.md) with stable §6 numbering; brief §6/§7 stubs; README reordered (Protocol version after Known implementations); demote mecp-app from “reference implementation”; citation form `MECP v{semver} §{section}`; [`docs/EXTENDING.md`](docs/EXTENDING.md) and [`docs/adr/README.md`](docs/adr/README.md)
+- [ADR 0006](docs/adr/0006-private-use-and-b04.md): reject adopting FreeTAKTeam REM’s `B04` / `REMCS1:` into MECP; do not one-off-reserve `B04`; establish Private Use `U` + app designator ([#50](https://github.com/mecp-org/MECP/issues/50))
+
+### Infrastructure
+- `validate-spec` / `check-freetext` / `cut-release` read and bump [`SPEC.md`](SPEC.md) as the normative home (patterns and §6.1 rule 4 boundary text)
+- `check-freetext --decode` runs the reference decoder on messages piped to stdin (one per line) and prints one JSON line each, so implementers can probe cases without copying the harness ([#57](https://github.com/mecp-org/MECP/issues/57))
+- `check-freetext` checks every `canonical.json` row with a reference §6.6 encoder: the input encodes to `canonical`, which decodes to the same values and re-encodes to itself
+- `cut-release` ships `canonical.json` in the conformance zip and lists it in `manifest.json`
+
+---
+
+## [1.4.1] - 2026-11-20
+
+### Protocol
+- **Meaning change:** unit-bearing R03 durations must not be read from the digits after a decimal mark (`R03 1.5h` is not 5 h) ([#46](https://github.com/mecp-org/MECP/issues/46))
+- **Meaning change:** the R03 bare number yields to person count when those digits start a pax match (`R03 4 pax` is 4 people, not 4 minutes) ([#48](https://github.com/mecp-org/MECP/issues/48))
+
+### Docs
+- Beacon §B is semantic-only: B01/B02/B03 mean automated distress active, acknowledged, and cancelled — not a mandated client state machine ([#42](https://github.com/mecp-org/MECP/issues/42))
+- [ADR 0005](docs/adr/0005-beacon-semantics-vs-client.md): non-normative guidance for retransmit/ACK/drill behaviour, B02/B03 binding and authenticity, and MeshCore airtime
+- Document freetext suite pinning for implementer CI ([`freetext/README.md`](freetext/README.md)); cut-release runbook in CONTRIBUTING
+
+### Infrastructure
+- Weekly scheduled `validate` workflow (MECP-only)
+- `Cut release` workflow + `scripts/cut-release.mjs`: bump versions, stamp `freetext/manifest.json`, publish `freetext-conformance-vX.Y.Z.zip` on the GitHub Release
+
+---
+
+## [1.4.0] - 2026-11-17
+
+### Protocol
+- Clarify §6.1 top-level message requirements ([#35](https://github.com/mecp-org/MECP/issues/35)): wire limits, decoder trailing CR/LF strip, encoder refuse-or-truncate-to-fit, decoder size leniency; forbid `\f` alongside other line breaks; message pattern excludes U+0085/U+2028/U+2029
+- Callsign: an AX.25/APRS SSID is outside the alphabet, so `~W1AW-9` stays freetext and is not read as `~W1AW` ([#36](https://github.com/mecp-org/MECP/issues/36)). Patterns are unchanged; two conformance cases pin the behaviour.
+- §6.1 rule 4: restore the explicit ASCII boundary list (whitespace plus `, . ; : ! ? ' " ( ) [ ] { }`) and limit the MAY clause to non-ASCII space/punctuation ([#38](https://github.com/mecp-org/MECP/issues/38)). Matches the harness; no decode behaviour change.
+- **Meaning change:** rule 2: decoders MUST accept every encoded (canonical) form and SHOULD accept anything matching the decoding pattern. Appendix A and ADRs 0002/0004 agree.
+- **Meaning change to a field already in use:** `@HHMM` timestamps are in the sender's local time. The language packs previously labelled them UTC, and mecp-app currently sends UTC. The message carries no zone, so a receiver cannot convert the time and displays it as sent.
+- **Meaning change:** R03 drops `s` (seconds) as a unit; `30s` is not a duration. R03's value is a duration in `min`, `h` or `d`, and must be greater than zero.
+- **Meaning change:** the R03 bare number must not be followed by a decimal part, so `R03 47.3769,12.1048` does not read the latitude as 47 minutes. A match that fails Additional Validation counts as no match.
+- **Meaning change:** with several R03 durations, the first by position wins; pattern order only breaks ties at the same position, and a bare number is used only when no unit-bearing value matches (`R03 2d 45min` is 2 days).
+- **Meaning change:** Appendix A and ADR 0002 drop the unused distance, weight and volume units; only the time units `min`, `h`, `d` remain.
+- **Meaning change:** R03 code text is `ETA [time]` (was `ETA [minutes]`) in every language pack, since hours and days are valid too. The bare-number pattern drops its redundant `(?:B|$)` suffix (rule 4 already implies it).
+- §6.2 no longer lists severity words (the wire carries digits 0–3); `+` is listed as a non-boundary character, not a sigil; `ETA` is described as a prefix on an R03 duration
+
+### Languages
+- R03 `ETA [time]` and the timestamp UI strings (`attach_timestamp`, `site_what_example_time`) say local time instead of UTC in all 21 packs and the template. **These translations need native-speaker review.**
+- `el.json` reformatted (LF line endings, no blank lines), content unchanged
+
+### Docs
+- Example glosses use the `en.json` code texts; README examples put `P05` before the person count so it is decoded as a code; one payload figure (Meshtastic's 233 bytes, §3.1); fixed the §5.1 byte count
+- Removed restated rules and counts from the brief (§6.1 GPS and Duration validation, §9.1 UI string count, §9.3 list); ADR 0004 names the MAY exceptions
+- README notes that mecp-app was built against pre-release spec items and is not yet compliant
+
+### Infrastructure
+- `check-freetext` strips one trailing `\n` / `\r` / `\r\n` before matching; envelope tests cover trailing CR/LF, interior/forbidden breaks, and oversize decode
+- `check-freetext` reads the boundary set from §6.1 rule 4 instead of a hard-coded copy; new cases pin first-by-position, the bare-number fallback, the latitude case, `30s`, and one code point per non-ASCII group in rule 4
+- `validate-spec` checks inline and README examples, flags a code that lands in freetext, and checks the brief version and the §7 code/category counts
+- `validate-languages` takes category icons from `en.json`
+
 ---
 
 ## [1.3.0] - 2026-11-15

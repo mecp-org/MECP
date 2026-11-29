@@ -13,7 +13,7 @@
   fetched on 16 November 2026.
 
 Git author records show provenance, but they do not by themselves prove
-copyright ownership. The [MIT grant](../LICENSE-ORIGINAL-APP-MIT.md) relies
+copyright ownership. The [MIT grant](../LICENSE-ORIGINAL-APP-MIT) relies
 on Xiang Wong's representation that he owns the original implementation code
 covered by it. It does not grant rights to later contributors' material.
 
@@ -36,9 +36,12 @@ prefix has been removed. Comparing the Git blob IDs after that path mapping:
 
 The embedded `LANGUAGES` object in `web/index.html` contains language text.
 Only the implementation code in that otherwise identical file is within the
-MIT grant; the language text remains CC BY 4.0. The app icon and third-party
-dependencies are excluded. `docs/MECP_Design_Plan.md` is outside the code
-paths named in the grant; its current copy also differs from the original.
+MIT grant; the language text remains CC BY 4.0. Redistributors of
+`web/index.html` still need the CC BY notice for that embedded `LANGUAGES`
+object even when using the MIT-covered implementation around it. The app
+icon and third-party dependencies are excluded. `docs/MECP_Design_Plan.md`
+is outside the code paths named in the grant; its current copy also differs
+from the original.
 
 The 54 matching blobs do **not** make the entire current app repository MIT.
 New files and modified portions after the Xiang-authored snapshot remain under

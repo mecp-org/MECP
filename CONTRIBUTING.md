@@ -30,7 +30,7 @@ MECP codes are permanent. A code once assigned never changes meaning. This is by
 
 ### Changing the Protocol
 
-The protocol lives in [`MECP_Comprehensive_Brief.md`](MECP_Comprehensive_Brief.md). Changes to it require:
+The normative wire format lives in [`SPEC.md`](SPEC.md). Design rationale lives in [`MECP_Comprehensive_Brief.md`](MECP_Comprehensive_Brief.md). For the full extender path, see [`docs/EXTENDING.md`](docs/EXTENDING.md). Changes require:
 
 1. **New vocabulary MUST be ASCII** and either inherited from GMDSS/SMCP or justified in a new ADR under [`docs/adr/`](docs/adr/).
 2. **No localised token may appear in normative text.** Localised input is freetext; recognition is a local alias, not the protocol.
@@ -44,6 +44,7 @@ When proposing a change:
 1. Open an issue first (e.g. "Add …") — never silently edit normative text in a feature PR.
 2. Link the issue and the ADR that governs the decision.
 3. Include the before/after message strings that must keep working.
+4. Prefer citations of the form `MECP v{semver} §{section}` (e.g. `MECP v1.4.1 §6.1 rule 4`).
 
 ### Bug Reports
 
@@ -51,7 +52,7 @@ Use the "Bug Report" issue template. Include:
 - What you expected to happen
 - What actually happened
 - The exact MECP string that caused the issue (if applicable)
-- MECP version (e.g. `1.3.0` or tag `v1.3.0`)
+- MECP version (e.g. `1.4.0` or tag `v1.4.0`)
 
 For engine, web, or mobile app bugs, open the issue against [mecp-org/mecp-app](https://github.com/mecp-org/mecp-app).
 
@@ -63,7 +64,21 @@ Run the full suite before opening a PR (also runs on git pre-commit and in CI):
 npm run validate
 ```
 
-That runs language-pack checks, brief/spec invariants, freetext conformance, and markdownlint.
+That runs language-pack checks, brief/spec invariants, freetext conformance, and markdownlint. CI also runs the same job on a weekly schedule (bitrot check for this repo only).
+
+### Freetext cases for external CI
+
+Add or tighten decode pins in [`freetext/tests.json`](freetext/tests.json) via a normal PR (document under `## [Unreleased]` in the changelog). Implementers pin a release tag of [`freetext/`](freetext/) in their own CI — see [`freetext/README.md`](freetext/README.md). Bumping that pin is how clients you do not know about pick up new cases.
+
+## Cutting a release
+
+Maintainers cut from GitHub Actions — no manual version edits, tags, or release assets:
+
+1. Land protocol / language / freetext PRs on `main` with notes under `## [Unreleased]` in [`CHANGELOG.md`](CHANGELOG.md).
+2. Actions → **Cut release** → enter the next semver (e.g. `1.5.0`).
+3. The workflow bumps `package.json` / lock / brief and [`SPEC.md`](SPEC.md) versions, folds Unreleased into that version, stamps [`freetext/manifest.json`](freetext/manifest.json), runs `npm run validate`, commits `release: vX.Y.Z` on `main`, tags `vX.Y.Z`, creates the GitHub Release, and uploads `freetext-conformance-vX.Y.Z.zip`.
+
+Refuse to cut if Unreleased is empty or the tag already exists.
 
 ## Code of Conduct
 

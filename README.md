@@ -4,31 +4,15 @@
 
 MECP is a structured text encoding that lets people who share no common spoken language exchange meaningful information over bandwidth-constrained radio links. It works like a multilingual phrasebook that happens to be machine-parseable.
 
-A user in Scotland composes a message by tapping through a menu in English. The client generates a compact ASCII string like `MECP/0/M01 M07 2pax P05 56.68,-5.02`. That string travels over LoRa mesh radio. A recipient in Slovakia sees each code rendered in Slovak. No internet. No translation API. Just a lookup table shipped with the app.
+A user in Scotland composes a message by tapping through a menu in English. The client generates a compact ASCII string like `MECP/0/M01 M07 P05 2pax 56.68,-5.02`. That string travels over LoRa mesh radio. A recipient in Slovakia sees each code rendered in Slovak. No internet. No translation API. Just a lookup table shipped with the app.
 
-This repository is the **protocol home**: message format, code table, and official language packs.
-
-## Protocol version
-
-The current protocol release is **MECP 1.3.0**. Clients claim adherence by that version string (also the git tag `v1.3.0`, the GitHub Release, and the `version` field in `package.json`). The normative wire format lives in [MECP_Comprehensive_Brief.md](MECP_Comprehensive_Brief.md).
-
-## Implementations
-
-Reference implementations live in [mecp-org/mecp-app](https://github.com/mecp-org/mecp-app):
-
-- **TypeScript engine** (`@mecp/engine`) — encode/decode, beacon helpers, tests
-- **Web tool (PWA)** — offline compose/decode HTML tool
-- **Expo / React Native app** — Meshtastic AIDL client (compose, inbox, beacon)
-- **Examples** — Python, Arduino/ESP32, shell
-- **Design plan** — product/UX design notes
-
-That repo submodules this protocol repository for language packs (`vendor/mecp`). Third-party implementations are listed in the section below.
+This repository is the **protocol home**: message format, code table, and official language packs. Current version and releases are on [Releases](https://github.com/mecp-org/MECP/releases); the normative wire format is [`SPEC.md`](SPEC.md).
 
 ## Quick Start
 
 **Decode a message:**
 ```
-MECP/0/M01 M07 2pax P05 48.6520,20.1305
+MECP/0/M01 M07 P05 2pax 48.6520,20.1305
 ```
 = MAYDAY: Injury, Fracture/immobile, 2 people, at GPS 48.6520, 20.1305
 
@@ -63,37 +47,27 @@ MECP/<severity>/<codes> [freetext]
 | X | Threat/Security | X01 Dangerous person nearby |
 | H | Have/Offer Resources | H03 Have medical supplies |
 | B | Beacon | B01 Distress beacon active |
+| U | Private Use | U01–U99 app-local (no shared MECP meaning) |
 
-See `languages/en.json` for the complete code table, or [MECP_Comprehensive_Brief.md](MECP_Comprehensive_Brief.md) for protocol detail.
+See `languages/en.json` for the complete shared code table, or [`SPEC.md`](SPEC.md) for protocol detail. Letter `U` is Private Use ([ADR 0006](docs/adr/0006-private-use-and-b04.md)): not in the language packs; first freetext token is the app designator.
 
 ## Examples
 
 ```
-MECP/0/M01 M07 2pax P05 48.6520,20.1305   Emergency: injury + fracture, 2 people, GPS
+MECP/0/M01 M07 P05 2pax 48.6520,20.1305   Emergency: injury + fracture, 2 people, GPS
 MECP/2/T04 T01 P02 Poprad                   Warning: flooding, road blocked, evacuating
-MECP/3/L01 L06 running late                  Social: beer, running late (no R03 → minutes in prose are not Duration)
-MECP/0/D01 M01 M07 2pax P05 48.65,20.13     Drill: realistic practice, no real response
-MECP/2/H03 H07 5pax P05 48.65,20.13         Offering: medical supplies + shelter for 5
+MECP/3/L01 L06 running late                  Social: beer, running late
+MECP/0/D01 M01 M07 P05 2pax 48.65,20.13     Drill: realistic practice, no real response
+MECP/2/H03 H07 P05 5pax 48.65,20.13         Offering: medical supplies + shelter for 5
 MECP/0/B01 M01 P05 48.65,20.13 @1430        Beacon: automated distress signal with GPS
 MECP/2/B02 R01                               Beacon acknowledged
 MECP/2/B03                                   Cancel beacon — I am OK
+MECP/2/U04 rem #site-a                       Private Use: app designator rem
 ```
-
-## Project Structure
-
-```
-languages/                   Official translation packs (JSON, one per language)
-freetext/                    §6.1 convention patterns and decode test cases
-docs/adr/                    Architecture decision records
-scripts/                     Validators run by `npm run validate`
-MECP_Comprehensive_Brief.md  Protocol narrative and design rationale
-```
-
-Clients and reference code: [mecp-org/mecp-app](https://github.com/mecp-org/mecp-app).
 
 ## Why This Exists
 
-LoRa mesh networks are growing across Europe. Communities operate nationally — Slovakia runs MeshCore, Scotland runs Meshtastic, German groups run both. These networks carry only plain text (max 228 characters). There is no translation layer and no standardized vocabulary.
+LoRa mesh networks are growing across Europe. Communities operate nationally — Slovakia runs MeshCore, Scotland runs Meshtastic, German groups run both. These networks carry only plain text (about 230 bytes per message). There is no translation layer and no standardized vocabulary.
 
 The failure scenario: a traveller with a mesh device in a foreign country during a crisis. Mobile networks are down. No internet. No common language. The radio link exists but is useless.
 
@@ -103,9 +77,43 @@ Maritime radio solved this decades ago with GMDSS. MECP is the mesh equivalent.
 
 Emergency-only protocols fail because nobody learns them until the emergency. GMDSS works because sailors use it daily. MECP includes social codes (`L01` Beer, `L04` Summit reached) so people learn the interface through daily use. When someone needs `MECP/0/M07 P05 48.6520,20.1305`, their thumbs already know the path.
 
+## Supported Languages (21)
+
+Czech, Dutch, English, Farsi, French, German, Italian, Japanese, Norwegian, Polish, Portuguese, Russian, Serbian (Cyrillic), Simplified Chinese, Slovak, Spanish, Swedish, Traditional Chinese, Turkish, Ukrainian, Greek
+
+## Known implementations
+
+- **mecp-app** — [mecp-org/mecp-app](https://github.com/mecp-org/mecp-app): MECP stack with an Expo/React Native Meshtastic client, offline web PWA, TypeScript `@mecp/engine`, and language examples. Built against pre-release spec items; not yet compliant with the current spec.
+- **mesh-client** — [Colorado-Mesh/mesh-client](https://github.com/Colorado-Mesh/mesh-client): cross-platform Electron desktop client for Meshtastic, MeshCore, and Reticulum with MECP compose, decode, and incident handling.
+- **TAK bridge** — [Colorado-Mesh/meshcore-tak-bridge](https://github.com/Colorado-Mesh/meshcore-tak-bridge): Android bridge from a MeshCore companion radio to ATAK that surfaces inbound MECP messages in English and as severity-coloured map markers.
+- **REM** — [FreeTAKTeam/reticulum_mobile_emergency_management](https://github.com/FreeTAKTeam/reticulum_mobile_emergency_management): Android situational-awareness app for Reticulum mesh that uses MECP for events, household status, and cross-language field messaging.
+- **Wadamesh** — [wadamesh.com/apps.html#mecp](https://www.wadamesh.com/apps.html#mecp): on-device MeshCore store app that composes and decodes MECP emergency messages on the radio itself.
+
+## Protocol version
+
+See [Releases](https://github.com/mecp-org/MECP/releases) for the current protocol version. Clients claim adherence by that version string (also the matching git tag, GitHub Release, and `version` field in `package.json`). The normative wire format lives in [`SPEC.md`](SPEC.md). Prefer citations of the form `MECP v{semver} §{section}` (e.g. `MECP v1.4.1 §6.1 rule 4`); older `S6…` / unversioned `§6…` refer to the same clauses at the cited release tag. Design rationale lives in [MECP_Comprehensive_Brief.md](MECP_Comprehensive_Brief.md).
+
+### Freetext conformance for implementers
+
+Pin the §6.1 decode suite from a **release tag** (or the `freetext-conformance-vX.Y.Z.zip` asset on that release), not floating `main`. See [`freetext/README.md`](freetext/README.md) for the case shape and a CI sketch. When MECP adds discrepancy pins, bump your pin to the new tag so unknown clients pick up the cases in their own CI.
+
+## Project Structure
+
+```
+languages/                   Official translation packs (JSON, one per language)
+freetext/                    §6.1 patterns, decode cases, manifest (pin by release tag)
+SPEC.md                      Normative wire format (§6)
+MECP_Comprehensive_Brief.md  Protocol narrative and design rationale
+docs/EXTENDING.md            How to extend the standard
+docs/adr/                    Architecture decision records
+scripts/                     Validators + cut-release (run by `npm run validate` / Actions)
+```
+
+Clients: see [Known implementations](#known-implementations).
+
 ## Contributing
 
-See [CONTRIBUTING.md](CONTRIBUTING.md). The highest-impact contribution is adding a verified language translation.
+See [CONTRIBUTING.md](CONTRIBUTING.md). The highest-impact contribution is adding a verified language translation. To change the protocol, see [`docs/EXTENDING.md`](docs/EXTENDING.md).
 
 ## Licenses
 
@@ -113,30 +121,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). The highest-impact contribution is addin
 |-----------|---------|
 | Protocol specification | CC0 1.0 (public domain) |
 | Language files | CC BY 4.0 |
+| Original implementation (snapshot) | [MIT](LICENSE-ORIGINAL-APP-MIT) (Xiang Wong; scoped) |
+| Current combined mecp-app | [GPLv3](https://github.com/mecp-org/mecp-app) |
 
-The protocol is free forever. Anyone may implement MECP without restriction. Xiang Wong's [original implementation code](LICENSE-ORIGINAL-APP-MIT.md) is also offered under MIT at the specified historical snapshot. The current combined [mecp-app](https://github.com/mecp-org/mecp-app) repository remains identified as GPLv3; MIT permission for later contributions has not yet been established.
-
-## Supported Languages (21)
-
-Czech, Dutch, English, Farsi, French, German, Italian, Japanese, Norwegian, Polish, Portuguese, Russian, Serbian (Cyrillic), Simplified Chinese, Slovak, Spanish, Swedish, Traditional Chinese, Turkish, Ukrainian, Greek
-
-## Implementations (per-form decode behaviour, dated snapshot)
-
-The table below is the **living** per-form decode snapshot (observed 2026-11-15 after [Colorado-Mesh/mesh-client#1472](https://github.com/Colorado-Mesh/mesh-client/pull/1472)). It is not a conformance claim. The decision-time inventory that grounded the R03 Duration rules is frozen in [#21](https://github.com/mecp-org/MECP/issues/21) and is not updated when clients change.
-
-| Message | mecp-app | mesh-client | TAK bridge | REM | Wadamesh |
-|---|---|---|---|---|---|
-| `R03 45` | 45 | 45 | 45 | 45 | — |
-| `R03 45min` | — | 45 | — | 45 | — |
-| `R03 ETA 45min` | — | 45 | — | 45 | — |
-| `C01 R03 1pax @0845 45min` | — | 45 | — | 45 | — |
-| `C01 R03 P05 47.3769,12.1048 45min` | — | 45 | — | 45 | — |
-| `R03 12345` | 12345 | 12345 | 12345 | — | — |
-
-| Known implementations |
-|---|
-| **mecp-app** — [mecp-org/mecp-app](https://github.com/mecp-org/mecp-app). Reference demonstrator, originally built by Xiang: Expo / React Native client, offline web PWA, and `@mecp/engine` (TypeScript encode/decode). Its composer prepends `pax`, GPS and `@HHMM`, which is why rows 4 and 5 are never the first token. |
-| **mesh-client** — [Colorado-Mesh/mesh-client](https://github.com/Colorado-Mesh/mesh-client). Colorado Mesh's cross-platform Electron client for Meshtastic, MeshCore and Reticulum. Claims **MECP 1.2.1** adherence ([#1472](https://github.com/Colorado-Mesh/mesh-client/pull/1472)); implements §6.1 Duration and related freetext in the vendored engine at `src/renderer/lib/mecp/engine/`. |
-| **TAK bridge** — [Colorado-Mesh/meshcore-tak-bridge](https://github.com/Colorado-Mesh/meshcore-tak-bridge). Decodes a space-separated integer anywhere in the freetext, with no upper bound (`12345` decodes). |
-| **REM** — [FreeTAKTeam/reticulum_mobile_emergency_management](https://github.com/FreeTAKTeam/reticulum_mobile_emergency_management). Handles every form above except the unbounded integer. |
-| **Wadamesh** — [wadamesh.com/apps.html#mecp](https://www.wadamesh.com/apps.html#mecp). Composer emits `C01 R03 P05 <gps> 45min`; no duration decoding observed. |
+The protocol is free forever. Anyone may implement MECP without restriction. Xiang Wong's [original implementation code](LICENSE-ORIGINAL-APP-MIT) is also offered under MIT at the specified historical snapshot. The current combined [mecp-app](https://github.com/mecp-org/mecp-app) repository remains identified as GPLv3; MIT permission for later contributions has not yet been established.

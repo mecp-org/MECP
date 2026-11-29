@@ -1,10 +1,10 @@
 # MECP: Mesh Emergency Communication Protocol
 ## A Comprehensive Briefing Document
 
-**Version:** 1.3.0
+**Version:** 1.4.1
 **Date:** November 2026
 **Repository:** [github.com/mecp-org/MECP](https://github.com/mecp-org/MECP) (protocol + languages)
-**Implementations:** [github.com/mecp-org/mecp-app](https://github.com/mecp-org/mecp-app) (engine, web, Expo app, examples)
+**Implementations:** see the [README](README.md#known-implementations)
 **License:** CC0 (protocol) | CC BY 4.0 (translations) | GPLv3 (implementations in mecp-app)
 **Status:** Protocol and 21 language packs published; clients in mecp-app
 
@@ -216,7 +216,7 @@ There are established emergency messaging standards in the traditional telecommu
 - **CAP (Common Alerting Protocol):** An OASIS XML standard for emergency alerts. A minimal CAP message is several kilobytes -- roughly 10-50x larger than an entire LoRa packet.
 - **EDXL (Emergency Data Exchange Language):** An OASIS suite for emergency data exchange. Also XML-based, designed for high-bandwidth IP networks.
 
-Both are designed for systems with essentially unlimited bandwidth. They are architecturally incompatible with a 230-byte radio packet. You cannot shrink XML into a LoRa message. You need something designed from the ground up for extreme byte constraints.
+Both are designed for systems with essentially unlimited bandwidth. They are architecturally incompatible with a radio packet of about 230 bytes. You cannot shrink XML into a LoRa message. You need something designed from the ground up for extreme byte constraints.
 
 ---
 
@@ -238,12 +238,12 @@ For example:
 MECP/0/M01 M07 T04 3pax 48.8566,2.3522 @1430 @en
 ```
 
-This 53-byte message communicates:
+This 48-byte message communicates:
 
 - **MECP/0/** — This is a MAYDAY (life-threatening) severity message
-- **M01** — Injury reported
-- **M07** — Fracture, person immobile
-- **T04** — Flooding in the area
+- **M01** — Injury
+- **M07** — Fracture / immobile
+- **T04** — Flooding
 - **3pax** — 3 people affected
 - **48.8566,2.3522** — GPS coordinates (Paris, in this example)
 - **@1430** — Timestamp: 14:30
@@ -253,7 +253,7 @@ A recipient -- or their device -- can decode every field immediately, regardless
 
 ### 5.2 Design Principles
 
-**Compact by design.** MECP enforces a 200-byte maximum (leaving 30+ bytes of headroom below LoRa's ~233-byte payload limit for Meshtastic protocol overhead, encryption, and future metadata). Every element of the format is designed to minimise byte usage while maximising information density.
+**Compact by design.** MECP enforces a 200-byte maximum (leaving 30+ bytes of headroom below Meshtastic's 233-byte text payload, §3.1, for future metadata). Every element of the format is designed to minimise byte usage while maximising information density.
 
 **Human-readable and machine-parseable.** An MECP message can be read and roughly understood by a person looking at raw text on a screen, and it can be fully decoded by software into structured data with severity levels, incident types, GPS coordinates, timestamps, and affected person counts.
 
@@ -283,250 +283,15 @@ GMDSS can assume trained, English-licensed operators; MECP cannot. That is why t
 
 ## 6. How MECP Works
 
-Patterns use the [RE2](https://github.com/google/re2)-compatible regular expression syntax subset — no lookaround, no backreferences — which is portable across many languages and libraries.
+The normative wire format — message pattern, freetext conventions, vocabulary, and encoder/decoder duties — lives in [`SPEC.md`](SPEC.md) (§6). Section numbers there match historical citations (`MECP v{semver} §6.1`, older `S6…`).
 
-### 6.1 Message Format
-
-Every MECP message follows this structure:
-
-```
-MECP/<severity>/<code1> <code2> ... [optional freetext]
-```
-
-A message matches this pattern:
-
-```
-^MECP/([0-3])/([A-Z][0-9]{2}(?: [A-Z][0-9]{2})*)(?: ([^ \t\n\f\r](?:.*[^ \t\n\f\r])?))?$
-```
-1. Severity
-2. Codes
-3. Optional Freetext
-
-Input is a single message line: remove at most one trailing CR/LF before matching, and a message MUST NOT contain `\r`, `\n`, U+0085, U+2028 or U+2029. A message MUST NOT exceed 200 bytes of UTF-8: the limit counts bytes, not characters, so a 200-character Japanese or Chinese message is about 600 bytes and does not fit. Encoders MUST count bytes and MUST NOT split a UTF-8 sequence or a grapheme cluster when truncating, and MUST NOT emit a byte-order mark. Decoders SHOULD replace an invalid sequence with U+FFFD rather than rejecting the message. When present, freetext MUST be non-empty and MUST NOT begin or end with a space.
-
-#### Prefix
-Identifies this as an MECP-formatted message (5 bytes).
-
-#### Severity
-A single digit 0-3:
-
-| Level | Name | Meaning | Colour |
-|-------|------|---------|--------|
-| 0 | MAYDAY | Life-threatening emergency | Red |
-| 1 | URGENT | Time-critical, not immediately life-threatening | Orange |
-| 2 | SAFETY | Important safety information | Amber |
-| 3 | ROUTINE | Normal/non-emergency communication | Blue |
-
-#### Codes
-1. One or more codes from the MECP code table, separated by spaces.
-2. Each code is a letter (category) followed by two digits: `M01`, `T04`, `C01`, `L01`, etc.
-3. The code section ends at the first space-delimited token that does not match the code pattern. Codes are case-sensitive: a lowercase token is not a code and therefore ends the code section.
-4. The match is greedy, so `MECP/1/T05 T05 damaged` contains two `T05` codes and the freetext `damaged`.
-5. A well-formed code that is not in the code table is still a code. Decoders MUST preserve and display it, and MUST NOT treat it as freetext.
-
-#### Optional Freetext
-1. May include structured conventions.
-2. Each convention has an **encoding** pattern and a **decoding** pattern. Each encoded convention value MUST match its encoding pattern; decoders SHOULD accept anything that matches the decoding pattern. Every encoded value also matches its decoding pattern.
-3. Encoding patterns can be assumed to be prefixed with `(?:^| )` and suffixed with `(?: |$)`: conventions are separated by a single ASCII space.
-4. Decoding patterns can be assumed to be prefixed with `(?:^|B)` and suffixed with `(?:B|$)`. `B` is ASCII whitespace or ASCII punctuation, except the sigils `@ # ~ +` and the characters `- _`, plus these code points: U+00A0, U+1680, U+2000–U+200A, U+202F, U+205F, U+3000; U+060C, U+061B, U+061F, U+06D4; U+00AB, U+00BB, U+2013, U+2014, U+2018–U+201D, U+2026; U+3001, U+3002, U+300C–U+300F, U+3010, U+3011; U+FF01, U+FF08, U+FF09, U+FF0C, U+FF0E, U+FF1A, U+FF1B, U+FF1F. Decoders MAY also treat any other Unicode space or punctuation code point as a boundary. A boundary is never more than one code point wide.
-5. Decoders search the freetext for each decoding pattern. Only the first match by position is used; matching is case-sensitive except where a pattern spells out character classes such as `[Pp][Aa][Xx]`. `^` and `$` refer to the start and end of the freetext. Patterns MUST use `[0-9]`, never `\d`: `\d` is ASCII-only in Go and JavaScript but matches Arabic-Indic and fullwidth digits in Python and Rust, so `@١٤٣٠` would decode on one client and not on another. Case folding MUST be ASCII-only and locale-independent (`A`–`Z` ↔ `a`–`z`); implementations MUST NOT use locale-sensitive APIs such as JavaScript `toLocaleLowerCase()`, Java `toLowerCase()` without `Locale.ROOT`, or C# `ToLower()` without `CultureInfo.InvariantCulture`, because in a Turkish locale `IT` folds to `ıt` and `izmir` uppercases to `İZMİR`.
-6. Additional Validation is normative. Before using a match, a decoder MUST apply the validation for that convention. If the match fails, the decoder MUST ignore it and resume searching from the end of the failed match. A convention that fails Additional Validation MUST NOT invalidate the message, and its text MUST be left in the freetext unchanged. An encoder MUST apply the same validation and MUST NOT emit a value that fails it.
-7. When rendering, a decoder replaces the matched **token** — the match excluding the one-code-point boundary on each side, where present — with its human-readable form, then re-emits the boundary characters. Boundaries are separators and MUST be preserved. Decoders SHOULD also expose each extracted value structurally.
-8. Unicode whitespace (NBSP, U+2000–U+200A, U+3000, U+FEFF, etc.) is handled inconsistently across languages and platforms. Encoders MUST NOT emit it.
-9. A convention MAY be scoped to a code: its patterns apply only when that code is present in the code section, and its value MUST NOT be decoded otherwise. Duration is scoped to `R03`; every other convention in this section is unscoped.
-
-#### Person count
-
-- **Encode:** `([1-9][0-9]*)pax`
-- **Decode:** `0*([1-9][0-9]*) ?[Pp][Aa][Xx]`
-- **Example:** `MECP/1/S01 4pax`
-- **Also decoded:** `4 pax`, `4PAX`, `4Pax.`, `04pax`
-- **Meaning:** "URGENT, 4 people need water"
-- **Protocol keyword:** `pax` is a protocol keyword, not an English word. It is never translated on the wire and is not affected by the language hint; a localised form (`4人`, `4 Personen`) is ordinary freetext.
-
-#### GPS coordinates
-
-- **Encode:** `(-?(?:0|[1-9][0-9]{0,2})\.[0-9]{1,6}),(-?(?:0|[1-9][0-9]{0,2})\.[0-9]{1,6})`
-- **Decode:** `([+-]?[0-9]+\.[0-9]+), ?([+-]?[0-9]+\.[0-9]+)`
-- **Example:** `MECP/0/M04 P05 -41.2865,174.7762`
-- **Also decoded:** `+48.8566, 2.3522`, `48.85661234,2.35221234`
-- **Meaning:** "MAYDAY, cardiac emergency at GPS coordinates -41.2865,174.7762"
-- **Additional Validation:**
-    - -90 ≤ group 1 ≤ 90
-    - -180 ≤ group 2 ≤ 180
-    - Both groups MUST contain a decimal point, so `0,0` and `2,5` are not GPS.
-
-#### Timestamp
-
-- **Encode:** `@((?:[01][0-9]|2[0-3])[0-5][0-9])`
-- **Decode:** `@([01]?[0-9]|2[0-3]):?([0-5][0-9])` (group 1 is the hour, group 2 the minute)
-- **Example:** `MECP/2/T01 @0630`
-- **Also decoded:** `@630`, `@6:30`, `@06:30`, `@123` (read as 01:23 — three digits are HMM)
-- **Meaning:** "SAFETY, road / trail blocked as of 06:30"
-
-#### Language hint
-
-- **Encode:** `@([a-z]{2,3}(?:-[a-z0-9]{2,8})*)`
-- **Decode:** `@([A-Za-z]{2,3}(?:[-_][A-Za-z0-9]{2,8})*)` (normalise to lowercase and `-`, ASCII only)
-- **Resolving:** match the exact tag first, then the primary subtag; `zh-Hans` resolves to `zh-cn`, `zh-Hant` to `zh-tw`. An unknown hint is preserved and displayed but matches no language pack. Encoders SHOULD emit the pack code (`en`, `de`, `zh-cn`), not the raw device locale.
-- **Example:** `MECP/3/L04 Gipfel erreicht @de`
-- **Also decoded:** `@DE`, `@zh_CN`, `@zh-TW`, `@zh-Hans-CN`, `@sr-Latn-RS`
-- **Meaning:** "ROUTINE, summit reached: 'Gipfel erreicht' (German)"
-
-#### Callsign
-
-- **Encode:** `~([A-Z0-9]+(?:/[A-Z0-9]+)*)`
-- **Decode:** `~([A-Za-z0-9/]+)` (normalise to uppercase)
-- **Example:** `MECP/3/L20 ~VK2/OK1ABC/P`
-- **Also decoded:** `~vk2/ok1abc/p`
-- **Meaning:** "ROUTINE, node test from VK2/OK1ABC/P"
-- **Additional Validation:** group 1 is at most 12 characters, in both directions.
-
-#### Reference
-
-- **Encode:** `#([a-z0-9]+(?:-[a-z0-9]+)*)`
-- **Decode:** `#([A-Za-z0-9_-]+)`
-- **Identity:** case-insensitive; `_` normalises to `-`; a missing separator is a distinct tag (`#basecamp` is not `#base-camp`). Encoders SHOULD emit lowercase letters, digits and `-` only. Tags are ASCII identifiers: `#避難所`, `#база` and `#café` are not references and MUST be left as freetext.
-- **Example:** `MECP/2/C08 #basecamp`
-- **Also decoded:** `#base-camp`, `#base_camp`
-- **Meaning:** "SAFETY, rendezvous at basecamp"
-
-#### Duration (R03 only)
-
-`R03` already means ETA, so a duration is its value. This convention is **scoped to `R03`** (rule 9): if the code section does not contain `R03`, a duration-like token is ordinary freetext and MUST NOT be decoded. Position is otherwise free for unit-bearing forms — `MECP/2/C01 R03 P05 47.3769,12.1048 45min` and `MECP/2/R03 45min` are equally valid. See [#21](https://github.com/mecp-org/MECP/issues/21).
-
-- **Encode** (SI symbols only, no space between number and unit; a bare number is not encodable):
-  - `([1-9][0-9]*)min` — total minutes (canonical: `45min`)
-  - `([1-9][0-9]*)h(?:([0-5]?[0-9])min)?` — hours with optional minutes (`2h`, `1h30min`)
-  - `([1-9][0-9]*)d` — days
-  - `([1-9][0-9]*)s` — seconds
-- **Decode** (try in this order; group values convert to a total in minutes):
-  1. `(?:[Ee][Tt][Aa] ?)?([0-9]+) ?[Hh] ?([0-9]+) ?[Mm][Ii][Nn]` — hours and minutes (`1h 30min`, `ETA 1h30min`)
-  2. `(?:[Ee][Tt][Aa] ?)?([0-9]+) ?[Hh]` — hours only
-  3. `(?:[Ee][Tt][Aa] ?)?([0-9]+) ?[Mm][Ii][Nn]` — minutes (`45min`, `ETA 45min`, `ETA45min`)
-  4. `(?:[Ee][Tt][Aa] ?)?([0-9]+) ?[Dd]` — days
-  5. `(?:[Ee][Tt][Aa] ?)?([0-9]+) ?[Ss]` — seconds
-  6. Bare number (decode-only, **first freetext token only**): `^(?:[Ee][Tt][Aa] ?)?([0-9]+)(?:B|$)` — read as minutes. `MECP/2/R03 45` is 45 minutes; `MECP/2/C01 R03 1pax 45` is not (the trailing `45` is not the first freetext token).
-- **Example:** `MECP/2/C01 R03 45min @en`
-- **Also decoded:** `R03 45`, `R03 ETA 45`, `R03 ETA 45min`, `R03 ETA45min`, `R03 45 min`, `R03 1h30min`, `R03 1h 30min`, `R03 2h`, `R03 2d`
-- **Meaning:** "SAFETY, send rescue team, help coming in 45 minutes, English"
-- **Additional Validation:** convert the match to a total in minutes; require total ≥ 1. There is no upper bound — any SI time unit (`s`, `min`, `h`, `d`) is valid for any positive duration (`2d`, `2880min`, and `48h` are equivalent). If the value fails, ignore the match and leave the text as freetext. Localised unit words (`分`, `dakika`, `minutos`) are not part of these patterns — they remain freetext unless a client recognises them as a local alias.
-
-### 6.2 Protocol Vocabulary
-
-The tokens above, the severity words, the sigils and the unit symbols form a **closed vocabulary**. Adding a token or a unit is a spec change, not a client detail, and requires an ADR.
-
-| Token | Meaning | Source |
-|---|---|---|
-| `MAYDAY` / `PAN-PAN` / `SECURITE` | severity words | GMDSS, ITU RR |
-| `pax` | person count | MECP (recorded decision, #18) |
-| `ETA` | decode alias for `R03` | IMO SMCP |
-| `min`, `h`, `d`, `s` | duration units | SI Brochure / NIST SP 330 |
-| `@`, `#`, `~` | sigils | MECP |
-
-Every token in this table is an ASCII token, identical in every language. A localised form (`4人`, `45分`, `45 دقیقه`) is ordinary freetext; a decoder MAY recognise local equivalents as aliases, but those aliases are not part of the protocol and are not enumerated by this standard. See §5.3.
-
-### 6.3 Example Messages
-
-Each example below exercises something the single-convention examples in 6.1 do not.
-
-**Codes only, no freetext:**
-```
-MECP/1/T05
-```
-*"URGENT: Landslide / rockfall."*
-
-**Life-threatening emergency, several conventions together:**
-```
-MECP/0/M01 M07 P01 2pax 47.3769,12.1048 @0845 ~OE7ABC @de
-```
-*"MAYDAY: Injury reported, fracture/immobile person, group is stranded. 2 people affected. Location: 47.3769,12.1048. Time: 08:45. From OE7ABC. Language: German."*
-
-**Response, in a different convention order:**
-```
-MECP/1/R02 C08 #hut2 ~OE7XYZ @de
-```
-*"URGENT: Help is coming, rendezvous at hut2. From OE7XYZ. Language: German."*
-
-**Safety coordination (Duration scoped to R03):**
-```
-MECP/2/C01 R03 45min @en
-```
-*"SAFETY: Send rescue team. Help coming, ETA 45 minutes, English."* `45min` is the Duration convention (canonical encode). `MECP/3/L06 45min` without `R03` leaves `45min` as ordinary freetext.
-
-**Loosely formatted sender, conventions inside prose:**
-```
-MECP/2/T05 Rockfall near #base-camp, 3 PAX turned back @6:30.
-```
-*"SAFETY: Landslide / rockfall. 'Rockfall near base-camp, 3 people turned back at 06:30.'"* Not a valid encoding, but decoders accept the reference, person count and timestamp despite the hyphen, case, missing leading zero, colon and trailing punctuation.
-
-**Invalid values and first match:**
-```
-MECP/3/L06 @2460 @1400 @1530
-```
-*"ROUTINE: Running late. Time: 14:00."* `@2460` is not a timestamp, so the first match is `@1400`; `@1530` is ignored.
-
-**Look-alikes that are not conventions:**
-```
-MECP/3/L02 L10 Great view 2,5 km past the hut! @en
-```
-*"ROUTINE: Coffee available, beautiful view. 'Great view 2,5 km past the hut!' Language: English."* `2,5` has no decimal point, so it is not GPS.
-
-**Drill message:**
-```
-MECP/3/D01 M01 M09 5pax This is a training exercise
-```
-*"ROUTINE: This is a drill. Simulated injury, simulated multiple casualties. 5 people. 'This is a training exercise.'"*
-
-### 6.4 The Encoder and Decoder
-
-Reference encoder/decoder implementations (TypeScript `@mecp/engine`, Python, Arduino, shell) live in [mecp-org/mecp-app](https://github.com/mecp-org/mecp-app). They provide `encode` / `decode` helpers, drill and beacon detection, and the 200-byte limit — but the **wire format documented in this brief is authoritative**. Anyone may reimplement MECP from this specification alone (CC0).
-
----
+This briefing keeps the surrounding rationale; implementers should treat [`SPEC.md`](SPEC.md) as authoritative.
 
 ## 7. The Full Code Table
 
-MECP defines **109 codes** across **12 categories**. Each code is a single letter (category) plus two digits. The English text of each code is in [`languages/en.json`](languages/en.json), the single source of truth.
+MECP defines **120 codes** across **12 categories**. Each code is a single letter (category) plus two digits. The English text of each code is in [`languages/en.json`](languages/en.json), the single source of truth. Category letters: M, T, W, S, P, C, R, D, L, X, H, B.
 
-### M — Medical (16 codes)
-`M01` `M02` `M03` `M04` `M05` `M06` `M07` `M08` `M09` `M10` `M11` `M12` `M13` `M14` `M15` `M16`
-
-### T — Terrain / Infrastructure (17 codes)
-`T01` `T02` `T03` `T04` `T05` `T06` `T07` `T08` `T09` `T10` `T11` `T12` `T13` `T14` `T15` `T16` `T17`
-
-### W — Weather / Environment (6 codes)
-`W01` `W02` `W03` `W04` `W05` `W06`
-
-### S — Supplies (6 codes)
-`S01` `S02` `S03` `S04` `S05` `S06`
-
-### P — Position / Movement (7 codes)
-`P01` `P02` `P03` `P04` `P05` `P06` `P07`
-
-### C — Coordination (8 codes)
-`C01` `C02` `C03` `C04` `C05` `C06` `C07` `C08`
-
-### R — Response (7 codes)
-`R01` `R02` `R03` `R04` `R05` `R06` `R07`
-
-### D — Drill / Test (4 codes)
-`D01` `D02` `D03` `D04`
-
-### L — Life / Leisure (20 codes)
-`L01` `L02` `L03` `L04` `L05` `L06` `L07` `L08` `L09` `L10` `L11` `L12` `L13` `L14` `L15` `L16` `L17` `L18` `L19` `L20`
-
-### X — Threat / Security (7 codes)
-`X01` `X02` `X03` `X04` `X05` `X06` `X07`
-
-### H — Have / Offer Resources (8 codes)
-`H01` `H02` `H03` `H04` `H05` `H06` `H07` `H08`
-
-### B — Beacon (3 codes)
-`B01` `B02` `B03`
-
-The Beacon category provides a PLB-style (Personal Locator Beacon) distress mechanism for mesh networks. When activated, B01 automatically retransmits the sender's GPS position at decaying intervals (every 5 minutes initially, slowing to 15 minutes after 6 hours, and 30 minutes after 24 hours). This ensures that even if the sender becomes unconscious, their position continues broadcasting. B02 allows responders to acknowledge the beacon (which reduces the sender's transmission rate to conserve battery), and B03 lets the sender cancel when they are safe. Combined with D01 (drill), beacon can be practised safely with automatic shutdown after 3 transmissions.
-
----
+Beacon semantics (B01–B03) and Private Use letter **U** are documented in [`SPEC.md`](SPEC.md) §6.5 and [ADR 0005](docs/adr/0005-beacon-semantics-vs-client.md) / [ADR 0006](docs/adr/0006-private-use-and-b04.md).
 
 ## 8. The Drill and Leisure Philosophy
 
@@ -534,7 +299,7 @@ A deliberate and non-obvious design decision in MECP is the inclusion of "mundan
 
 ### Why Drill Codes Exist
 
-Emergency communication systems fail when people encounter them for the first time during an actual emergency. If the first time you ever compose an MECP message is when someone is bleeding on a mountainside, you will fumble. Drill codes (D01-D04) allow communities to run regular practice exercises:
+Emergency communication systems fail when people encounter them for the first time during an actual emergency. If the first time you ever compose an MECP message is when someone is bleeding on a mountainside, you will fumble. Drill codes (D01–D05) allow communities to run regular practice exercises:
 
 ```
 MECP/3/D01 M01 M07 C01 2pax Training scenario @en
@@ -542,7 +307,7 @@ MECP/3/D01 M01 M07 C01 2pax Training scenario @en
 
 This message is clearly flagged as a drill (D01 sets a machine-readable `isDrill` flag in the decoder), so it won't trigger real emergency responses, but it lets participants practice the exact same compose flow they would use in a real emergency.
 
-Note: D04 ("Ignore previous -- sent in error") does **not** set the drill flag. It is a retraction code, not a drill indicator.
+`isDrill` is set only by the start codes **D01** (drill) and **D02** (test). **D03** (end of drill) and **D05** (end of test) close an exercise and do **not** set the flag by themselves. **D04** ("Ignore previous — sent in error") also does not: it is a retraction code, not a drill indicator.
 
 ### Why Leisure Codes Exist
 
@@ -554,13 +319,13 @@ The Leisure category gives people a reason to send MECP messages regularly:
 MECP/3/L02 L10 Ridge above camp @en
 ```
 
-*"Coffee available, beautiful view. Ridge above camp."*
+*"Coffee, beautiful view. Ridge above camp."*
 
 ```
 MECP/3/L01 L04 Summit! Beer tonight @en
 ```
 
-*"Beer available, summit reached. Beer tonight!"*
+*"Beer / drinks, summit reached. Beer tonight!"*
 
 These messages use the exact same format, the same compose flow, and the same encoding as an emergency message. Every social message sent is muscle memory built. When the emergency comes, the user already knows exactly how to compose a severity-0 MAYDAY with the right codes -- because they've been sending severity-3 coffee updates all week.
 
@@ -601,20 +366,15 @@ Every MECP code, severity level, category name, and UI string has been translate
 | Traditional Chinese | zh-tw | CJK | LTR |
 | Farsi (Persian) | fa | Arabic | **RTL** |
 
-Each language file is a JSON document containing: localised severity labels, all 12 category names, all 109 code descriptions, and 124 UI strings for the application interface (including 14 beacon-specific UI keys).
+Each language file is a JSON document containing: localised severity labels, all 12 category names, all 120 code descriptions, and UI strings for the application interface.
 
 ### 9.2 Implementations
 
-Reference implementations live in [mecp-org/mecp-app](https://github.com/mecp-org/mecp-app). The [README](README.md#implementations) lists them along with third-party clients and their per-form decode behaviour.
+The [README](README.md#known-implementations) lists mecp-app and third-party clients and their per-form decode behaviour.
 
 ### 9.3 Project Infrastructure (this repository)
 
-- **Validation:** `npm run validate` (language packs, brief invariants, freetext conformance, markdownlint) on pre-commit and in CI
-- **GitHub repository:** [github.com/mecp-org/MECP](https://github.com/mecp-org/MECP) — public, open-source
-- **Issue templates:** Bug reports, new code proposals, translation reviews
-- **Contributing guide:** Translation and code-proposal process
-- **Code of Conduct:** Contributor Covenant
-- **Changelog:** Maintained
+`npm run validate` (language packs, SPEC/brief invariants, freetext conformance, markdownlint) runs on pre-commit and in CI. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 
@@ -638,11 +398,11 @@ The React Native app will integrate directly with the Meshtastic Android app via
 
 ### For Firmware Developers
 
-Reference implementations are in [mecp-org/mecp-app](https://github.com/mecp-org/mecp-app). You can:
+Implementations include [mecp-org/mecp-app](https://github.com/mecp-org/mecp-app). You can:
 
 - Import `@mecp/engine` from that repository into any JavaScript/TypeScript project
 - Use the Python / Arduino / shell examples there
-- Implement your own encoder/decoder in any language using this protocol brief (CC0, public domain -- no permission needed)
+- Implement your own encoder/decoder in any language using [`SPEC.md`](SPEC.md) (CC0, public domain -- no permission needed)
 
 The protocol is intentionally simple to implement. The decoder is roughly 80 lines of code. The encoder is similarly compact. Any developer who can parse a comma-separated string can implement MECP.
 
@@ -654,7 +414,7 @@ The language files are CC BY 4.0 licensed. See [CONTRIBUTING.md](CONTRIBUTING.md
 
 MECP can be adopted as a messaging standard for any organisation that uses or plans to use LoRa mesh networks for field communications. The protocol is public domain -- you can implement it in your own tools, train your teams on the code table, and print reference cards without any licensing constraints.
 
-The 109-code table covers the scenarios most commonly encountered in disaster response, search and rescue, wilderness safety, and community emergency communication. The four severity levels align with existing emergency triage conventions.
+The 120-code table covers the scenarios most commonly encountered in disaster response, search and rescue, wilderness safety, and community emergency communication. The four severity levels align with existing emergency triage conventions.
 
 ---
 
@@ -663,7 +423,7 @@ The 109-code table covers the scenarios most commonly encountered in disaster re
 The project roadmap includes:
 
 - **Mobile app completion:** Finalising the Meshtastic Bluetooth integration, iOS support, and app store distribution
-- **Community feedback:** The code table (109 codes, 12 categories) is open for community review and proposals via GitHub issues
+- **Community feedback:** The code table (120 codes, 12 categories) is open for community review and proposals via GitHub issues
 - **Additional language support:** The template system makes adding new languages straightforward -- community contributions welcome
 - **Cross-platform adoption:** Encouraging other mesh networking platforms (Reticulum/Sideband, etc.) to support MECP message encoding/decoding
 
@@ -737,19 +497,16 @@ The project roadmap includes:
 
 ## Appendix A. SI Units
 
-IMO Resolution A.351(IX) (1975) made SI the unit system of SOLAS and later IMO instruments. MECP therefore uses SI units for any convention value that is a quantity of time, distance, or similar.
+IMO Resolution A.351(IX) (1975) made SI the unit system of SOLAS and later IMO instruments. MECP therefore uses SI units for any convention value that is a quantity of time.
 
 **The wire carries SI symbols only.** SI symbols are identical in every language: `45min` is not an English word, `分` is the translation of it. Convention values are never translated.
 
 | Quantity | SI symbols accepted | Notes |
 |---|---|---|
-| Time | `s`, `min`, `h`, `d` | seconds, minutes, hours, days |
-| Distance | `m`, `km` | metres, kilometres |
-| Weight | `g`, `kg` | grams, kilograms |
-| Volume | `l`, `ml` | litres, millilitres |
+| Time | `min`, `h`, `d` | minutes, hours, days |
 
-The only maritime exceptions are **speed and distance** (knots, nautical miles, cables) — operational units for navigation, not SI. They are not used by MECP conventions; where a duration or distance is encoded, an SI symbol is required on the wire (`R03 45min`, never `R03 45` with an implied unit, never `R03 45 minutes`, never `R03 45分`).
+The only maritime exceptions are **speed and distance** (knots, nautical miles, cables) — operational units for navigation, not SI. They are not used by MECP conventions; where a duration is encoded, an SI symbol is required on the wire (`R03 45min`, never `R03 45` with an implied unit, never `R03 45 minutes`, never `R03 45分`).
 
-A decoder MUST accept SI symbols. A decoder MAY accept localised unit words as local aliases (e.g. `分`, `dakika`, `minutos`), but those are freetext by default — not part of the protocol, not enumerated here, and never required. The rendering layer replaces tokens with localised forms.
+A decoder MUST accept every encoded form (§6.1 rule 2). A decoder MAY accept localised unit words as local aliases (e.g. `分`, `dakika`, `minutos`), but those are freetext by default — not part of the protocol, not enumerated here, and never required. The rendering layer replaces tokens with localised forms.
 
 **The unit vocabulary is closed.** `45m` is rejected — `m` is metre, not minute. `45m`, `45 minutes` and `45分` are never encodable and never part of a conforming message. Spaced forms (`45 min`, `1h 30min`) are decode-only; encoders emit `45min`, `1h30min`. A bare number (`R03 45`) is decode-only, read as minutes, and only valid as the first freetext token when `R03` is present; a unit-bearing value (`45min`) may appear anywhere in the freetext.

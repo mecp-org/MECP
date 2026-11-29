@@ -14,10 +14,11 @@ name. The corresponding last Xiang-authored commit in `mecp-app` is
 
 The grant **excludes** `app/assets/icon.png`, generated dependency lockfiles,
 the embedded `LANGUAGES` translation data in `web/index.html`, the separate
-`languages/` files, third-party dependencies, and any material for which
-Xiang Wong does not hold copyright. Language files and their embedded text
-remain subject to [CC BY 4.0](LICENSE-LANGUAGES); the protocol specification
-remains subject to [CC0 1.0](LICENSE-PROTOCOL).
+`languages/` files, the embedded `com.geeksville.mesh` AIDL surface in
+`app/plugins/withMeshtasticAidl.js`, third-party dependencies, and any
+material for which Xiang Wong does not hold copyright. Language files and
+their embedded text remain subject to [CC BY 4.0](LICENSE-LANGUAGES); the
+protocol specification remains subject to [CC0 1.0](LICENSE-PROTOCOL).
 
 This notice does not relicense modifications or additions by later
 contributors. The current `mecp-app` repository still identifies its combined
