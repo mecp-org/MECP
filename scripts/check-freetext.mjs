@@ -1,6 +1,8 @@
 /**
  * Conformance harness for §6.1 freetext patterns.
  * - Asserts every pattern string in freetext/patterns.json appears verbatim in SPEC.md
+ * - Asserts every case has exactly the schemaVersion 2 fields and every expect key names a
+ *   convention, so a misspelt key cannot pass as "not decoded"
  * - Decodes every convention in each freetext/tests.json input
  *   with RE2-compatible JS RegExp (no lookaround) and compares the result with expect;
  *   an absent key or a null value means the value is not decoded, and expect: null means
@@ -392,7 +394,35 @@ function sameMeaning(a, b) {
   return deepEqual(identity(a), identity(b));
 }
 
+function caseFieldErrors(file, cases, resultField) {
+  const fields = ['title', 'input', resultField];
+  const errors = [];
+  for (const [index, testCase] of cases.entries()) {
+    const keys = Object.keys(testCase);
+    if (keys.length !== fields.length || !fields.every((field) => keys.includes(field))) {
+      errors.push(`${file}[${index}]: fields ${JSON.stringify(keys)}, expected ${JSON.stringify(fields)}`);
+    }
+    for (const name of Object.keys(testCase.expect ?? {})) {
+      if (!DECODE_ORDER.includes(name)) {
+        errors.push(`${file}[${index}]: expect names unknown convention ${JSON.stringify(name)}`);
+      }
+    }
+  }
+  return errors;
+}
+
+function exitWithErrors(errors) {
+  console.error(`freetext check failed (${errors.length}):\n` + errors.map((e) => `  - ${e}`).join('\n'));
+  process.exit(1);
+}
+
 function runSuite() {
+  const fieldErrors = [
+    ...caseFieldErrors('tests.json', tests, 'expect'),
+    ...caseFieldErrors('canonical.json', canonicalCases, 'canonical'),
+  ];
+  if (fieldErrors.length) exitWithErrors(fieldErrors);
+
   const errors = [];
   for (const m of assertPatternsInSpec()) {
     errors.push(`pattern not found verbatim in SPEC.md: ${m}`);
@@ -432,10 +462,7 @@ function runSuite() {
     }
   }
 
-  if (errors.length) {
-    console.error(`freetext check failed (${errors.length}):\n` + errors.map((e) => `  - ${e}`).join('\n'));
-    process.exit(1);
-  }
+  if (errors.length) exitWithErrors(errors);
   console.log(
     `freetext check passed (${tests.length} decode cases, ${canonicalCases.length} canonical cases, patterns present in SPEC.md).`,
   );

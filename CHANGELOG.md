@@ -24,6 +24,7 @@ All notable changes to MECP will be documented in this file.
 - `check-freetext --decode` runs the reference decoder on messages piped to stdin (one per line) and prints one JSON line each, so implementers can probe cases without copying the harness ([#57](https://github.com/mecp-org/MECP/issues/57))
 - `check-freetext` checks every `canonical.json` row with a reference §6.6 encoder: the input encodes to `canonical`, which decodes to the same values and re-encodes to itself
 - `cut-release` ships `canonical.json` in the conformance zip and lists it in `manifest.json`
+- `check-freetext` fails on a `tests.json` or `canonical.json` case with fields other than the schemaVersion 2 set, or an `expect` key that names no convention, so a misspelt key cannot pass as "not decoded"
 
 ---
 
