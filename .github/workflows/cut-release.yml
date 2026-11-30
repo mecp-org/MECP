@@ -71,8 +71,13 @@ jobs:
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add package.json package-lock.json MECP_Comprehensive_Brief.md CHANGELOG.md freetext/manifest.json
+          git add package.json package-lock.json MECP_Comprehensive_Brief.md SPEC.md CHANGELOG.md freetext/manifest.json
           git commit -m "release: v${VERSION}"
+          if ! git diff --quiet HEAD; then
+            echo "Release commit is missing changes to tracked files:"
+            git status --short --untracked-files=no
+            exit 1
+          fi
           git tag -a "v${VERSION}" -m "MECP v${VERSION}"
           git push origin main
           git push origin "v${VERSION}"
