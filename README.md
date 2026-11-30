@@ -88,6 +88,7 @@ Czech, Dutch, English, Farsi, French, German, Italian, Japanese, Norwegian, Poli
 - **TAK bridge** — [Colorado-Mesh/meshcore-tak-bridge](https://github.com/Colorado-Mesh/meshcore-tak-bridge): Android bridge from a MeshCore companion radio to ATAK that surfaces inbound MECP messages in English and as severity-coloured map markers.
 - **REM** — [FreeTAKTeam/reticulum_mobile_emergency_management](https://github.com/FreeTAKTeam/reticulum_mobile_emergency_management): Android situational-awareness app for Reticulum mesh that uses MECP for events, household status, and cross-language field messaging.
 - **Wadamesh** — [wadamesh.com/apps.html#mecp](https://www.wadamesh.com/apps.html#mecp): on-device MeshCore store app that composes and decodes MECP emergency messages on the radio itself.
+- **MeshCore Companion** — [edleeman17/meshcore-companion](https://github.com/edleeman17/meshcore-companion): self-hosted web app (PWA) and bridge for a MeshCore companion radio that decodes MECP into severity-coloured cards, composes MECP from a form with a one-packet byte check, and pushes MAYDAY/URGENT alerts; passes all v1.4.1 decode and canonical vectors.
 
 ## Protocol version
 
