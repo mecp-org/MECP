@@ -26,21 +26,21 @@ Or download the release asset `freetext-conformance-vX.Y.Z.zip` from
 
 Do **not** pin floating `main` — new cases land there continuously and would break clients without a deliberate upgrade.
 
-## Case shape (`schemaVersion` 1)
+## Case shape (`schemaVersion` 2)
 
 Each element of `tests.json` is:
 
 ```json
 {
-  "convention": "timestamp",
-  "input": "MECP/3/L06 @1400",
+  "title": "Timestamp: out-of-range values are skipped and the first valid one is used",
+  "input": "MECP/3/L06 @2460 @1400 @1530",
   "expect": { "timestamp": "14:00" }
 }
 ```
 
-- `convention` — which convention to decode (`timestamp`, `reference`, `pax`, `gps`, `callsign`, `language`, `duration`, `appDesignator`), or `message` for envelope validity only.
+- `title` — what the case checks.
 - `input` — full MECP wire string.
-- `expect` — for a named convention, the decoded fields (empty object `{}` means that convention does not decode). For `message`, `{ "valid": true }` or `{ "valid": false }`.
+- `expect` — the whole decode of `input`, keyed by convention (`appDesignator`, `gps`, `timestamp`, `language`, `callsign`, `reference`, `pax`, `duration`). An absent key or a `null` value means that convention does not decode, so compare every convention, not only the keys listed. `expect: null` means `input` is not an MECP message.
 
 Assert `manifest.schemaVersion` is a version your runner understands before looping cases. When the case shape changes, MECP bumps `schemaVersion` in the next cut-release.
 
