@@ -17,6 +17,7 @@ Replace `vX.Y.Z` with the protocol version you claim (same as the git tag / GitH
 
 ```text
 https://raw.githubusercontent.com/mecp-org/MECP/vX.Y.Z/freetext/tests.json
+https://raw.githubusercontent.com/mecp-org/MECP/vX.Y.Z/freetext/canonical.json
 https://raw.githubusercontent.com/mecp-org/MECP/vX.Y.Z/freetext/patterns.json
 https://raw.githubusercontent.com/mecp-org/MECP/vX.Y.Z/freetext/manifest.json
 ```
@@ -47,11 +48,12 @@ Assert `manifest.schemaVersion` is a version your runner understands before loop
 ## Integrate in CI (sketch)
 
 ```bash
-VER=v1.4.0   # bump when you want new pins
+VER=v1.4.1   # bump when you want new pins (v1.4.1 is the first tag with manifest.json)
 BASE=https://raw.githubusercontent.com/mecp-org/MECP/${VER}/freetext
 curl -fsSL "$BASE/manifest.json" -o manifest.json
 curl -fsSL "$BASE/tests.json" -o tests.json
 # optional: curl -fsSL "$BASE/patterns.json" -o patterns.json
+# optional: curl -fsSL "$BASE/canonical.json" -o canonical.json
 
 # Your runner: for each case, decode input with your engine and compare to expect.
 # Fail the job on any mismatch. Refuse to run if schemaVersion is unsupported.
