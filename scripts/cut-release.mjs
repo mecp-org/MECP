@@ -82,7 +82,8 @@ function foldChangelog(ver) {
   const today = new Date().toISOString().slice(0, 10);
   const replacement =
     `## [Unreleased]\n\n---\n\n## [${ver}] - ${today}\n\n${body}\n\n---\n\n`;
-  write(rel, text.replace(unreleasedRe, replacement));
+  // Use a function so `$&`, `$1`, `$$`, etc. in the body are inserted literally.
+  write(rel, text.replace(unreleasedRe, () => replacement));
   // For gh release --notes-file (not committed).
   write('.release-notes.md', `${body}\n`);
 }

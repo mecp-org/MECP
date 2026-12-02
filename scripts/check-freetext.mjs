@@ -428,6 +428,21 @@ function runSuite() {
     errors.push(`pattern not found verbatim in SPEC.md: ${m}`);
   }
 
+  // freetext/README.md promises canonical.json has every tests.json input, but the two
+  // lists are otherwise checked independently, so a new decode case can ship with no vector.
+  const testInputs = new Set(tests.map((t) => t.input));
+  const canonicalInputs = new Set(canonicalCases.map((t) => t.input));
+  for (const t of tests) {
+    if (!canonicalInputs.has(t.input)) {
+      errors.push(`tests.json input missing from canonical.json: ${JSON.stringify(t.input)}`);
+    }
+  }
+  for (const t of canonicalCases) {
+    if (!testInputs.has(t.input)) {
+      errors.push(`canonical.json input missing from tests.json: ${JSON.stringify(t.input)}`);
+    }
+  }
+
   for (const name of DECODE_ORDER) {
     if (!patterns[name]) errors.push(`DECODE_ORDER names unknown convention: ${name}`);
   }
