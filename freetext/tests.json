@@ -45,6 +45,11 @@
     "expect": { "reference": "basecamp" }
   },
   {
+    "title": "Reference: decodes lowercase with `_` as `-`",
+    "input": "MECP/2/C08 #Base_Camp",
+    "expect": { "reference": "base-camp" }
+  },
+  {
     "title": "Reference: an ideographic space (U+3000) is a boundary",
     "input": "MECP/2/C08 #hut\u3000ok",
     "expect": { "reference": "hut" }

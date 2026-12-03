@@ -43,6 +43,19 @@ Each element of `tests.json` is:
 - `input` — full MECP wire string.
 - `expect` — the whole decode of `input`, keyed by convention (`appDesignator`, `gps`, `timestamp`, `language`, `callsign`, `reference`, `pax`, `duration`). An absent key or a `null` value means that convention does not decode, so compare every convention, not only the keys listed. `expect: null` means `input` is not an MECP message.
 
+Decoded values:
+
+| Convention | Value | Input → value |
+|------------|-------|---------------|
+| `appDesignator` | string, as written | `rem` → `"rem"` |
+| `gps` | `{ "lat", "lon" }` numbers | `+48.8566, 2.3522` → `{ "lat": 48.8566, "lon": 2.3522 }` |
+| `timestamp` | `"HH:MM"` | `@6:30` → `"06:30"` |
+| `language` | string, lowercase, `_` → `-` | `@DE_at` → `"de-at"` |
+| `callsign` | string, uppercase | `~ok1abc` → `"OK1ABC"` |
+| `reference` | string, lowercase, `_` → `-` | `#Base_Camp` → `"base-camp"` |
+| `pax` | integer | `04pax` → `4` |
+| `duration` | integer minutes | `2h` → `120` |
+
 Assert `manifest.schemaVersion` is a version your runner understands before looping cases. When the case shape changes, MECP bumps `schemaVersion` in the next cut-release.
 
 ## Integrate in CI (sketch)
