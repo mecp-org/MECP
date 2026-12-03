@@ -1,7 +1,8 @@
 /**
  * Released codes keep their meaning: compared with the latest v* release tag, no language
  * pack drops a code and no en.json code text changes. Codes added since that tag may still change.
- * Needs the release tags locally (CI checks out with fetch-depth: 0).
+ * Without a reachable release tag it is skipped locally, so a tagless clone can still commit
+ * through the pre-commit hook, but fails in CI (which checks out with fetch-depth: 0).
  */
 import { execFileSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -19,7 +20,7 @@ function latestReleaseTag() {
     return git('describe', '--tags', '--abbrev=0', '--match', 'v*', 'HEAD').trim();
   } catch {
     console.error('check-code-meanings: no v* release tag reachable from HEAD; fetch the release tags first');
-    process.exit(1);
+    process.exit(process.env.CI ? 1 : 0);
   }
 }
 
