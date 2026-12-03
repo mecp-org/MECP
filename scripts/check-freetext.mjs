@@ -361,9 +361,9 @@ function canonicalConvention({ name, value, lo, hi }, freetext) {
   }
 }
 
-/** §6.1 reference identity: case-insensitive, `_` is `-`. */
+/** §6.1 reference identity: case-insensitive, each run of `_` and `-` is one `-`. */
 function canonicalReference(tag) {
-  return tag.toLowerCase().replace(/_/g, '-');
+  return tag.toLowerCase().replace(/[_-]+/g, '-');
 }
 
 /** §6.6 rule 3: whitespace that collapses to one space in the remaining freetext. */

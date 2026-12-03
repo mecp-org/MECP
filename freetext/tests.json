@@ -45,6 +45,11 @@
     "expect": { "reference": "basecamp" }
   },
   {
+    "title": "Reference: a separator run is kept whole",
+    "input": "MECP/2/C08 #day--2",
+    "expect": { "reference": "day--2" }
+  },
+  {
     "title": "Reference: an ideographic space (U+3000) is a boundary",
     "input": "MECP/2/C08 #hut\u3000ok",
     "expect": { "reference": "hut" }
