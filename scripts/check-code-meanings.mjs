@@ -19,8 +19,12 @@ function latestReleaseTag() {
   try {
     return git('describe', '--tags', '--abbrev=0', '--match', 'v*', 'HEAD').trim();
   } catch {
-    console.error('check-code-meanings: no v* release tag reachable from HEAD; fetch the release tags first');
-    process.exit(process.env.CI ? 1 : 0);
+    if (process.env.CI) {
+      console.error('check-code-meanings: no v* release tag reachable from HEAD; fetch the release tags first');
+      process.exit(1);
+    }
+    console.log('check-code-meanings: skipped: no v* release tag reachable (fetch tags to run this check)');
+    process.exit(0);
   }
 }
 
