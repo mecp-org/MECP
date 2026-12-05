@@ -3,10 +3,10 @@
 
 **Version:** 1.4.1
 **Date:** November 2026
-**Repository:** [github.com/mecp-org/MECP](https://github.com/mecp-org/MECP) (protocol + languages)
+**Repository:** [github.com/mecp-org/MECP](https://github.com/mecp-org/MECP) (protocol, language packs, and web-ui strings)
 **Implementations:** see the [README](README.md#known-implementations)
 **License:** CC0 (protocol) | CC BY 4.0 (translations) | GPLv3 (implementations in mecp-app)
-**Status:** Protocol and 21 language packs published; clients in mecp-app
+**Status:** Protocol, 21 language packs, and matching `web-ui/` strings published; see [Known implementations](README.md#known-implementations)
 
 ---
 
@@ -335,12 +335,12 @@ This is not frivolity. It is deliberate UX strategy borrowed from emergency serv
 
 ## 9. What We've Built So Far
 
-### 9.1 Language Files (21 Languages)
+### 9.1 Language Files and Web UI Strings (21 Languages)
 
-**Location:** `languages/` directory (this repository)
+**Location:** `languages/` (codebook packs) and `web-ui/` (site and web-tool strings) in this repository
 **Licence:** CC BY 4.0
 
-Every MECP code, severity level, category name, and UI string has been translated into 21 languages:
+Every MECP code, severity level, category name, codebook `ui.unknown_code`, and site/web-tool UI string has been translated into 21 languages:
 
 | Language | Code | Script | Direction |
 |----------|------|--------|-----------|
@@ -366,7 +366,7 @@ Every MECP code, severity level, category name, and UI string has been translate
 | Traditional Chinese | zh-tw | CJK | LTR |
 | Farsi (Persian) | fa | Arabic | **RTL** |
 
-Each language file is a JSON document containing: localised severity labels, all 12 category names, all 120 code descriptions, and UI strings for the application interface.
+Each `languages/*.json` pack holds localised severity labels, all 12 category names, all 120 code descriptions, and `ui.unknown_code` for unknown-code fallback. Site and web-tool copy (compose chrome, marketing strings, and related UI) lives in the matching `web-ui/*.json` file so client pack sync is not coupled to website strings.
 
 ### 9.2 Implementations
 
@@ -374,7 +374,7 @@ The [README](README.md#known-implementations) lists mecp-app and third-party cli
 
 ### 9.3 Project Infrastructure (this repository)
 
-`npm run validate` (language packs, SPEC/brief invariants, freetext conformance, markdownlint) runs on pre-commit and in CI. See [CONTRIBUTING.md](CONTRIBUTING.md).
+`npm run validate` (language packs, web-ui strings, SPEC/brief invariants, freetext conformance, markdownlint) runs on pre-commit and in CI. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 

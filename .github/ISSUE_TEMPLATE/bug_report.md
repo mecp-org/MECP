@@ -1,6 +1,6 @@
 ---
 name: Bug Report
-about: Report a bug in the MECP protocol, code table, or language packs (app/engine bugs → mecp-app)
+about: Report a bug in the MECP protocol, code table, language packs, or web-ui strings (app/engine bugs → mecp-app)
 title: "[BUG] "
 labels: bug
 assignees: ''
@@ -23,4 +23,4 @@ What actually happened.
 ## Context
 - MECP version: (e.g. 1.4.0 / v1.4.0)
 - Language pack (if applicable):
-- Where it is wrong: (`SPEC.md` §, brief section, `languages/xx.json` key, or validation script)
+- Where it is wrong: (`SPEC.md` §, brief section, `languages/xx.json` key, `web-ui/xx.json` key, or validation script)
