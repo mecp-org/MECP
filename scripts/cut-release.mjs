@@ -108,6 +108,7 @@ function stampManifest(ver, schemaVersion) {
     tests: 'tests.json',
     canonical: 'canonical.json',
     patterns: 'patterns.json',
+    schema: 'schema.json',
   };
   write(rel, `${JSON.stringify(manifest, null, 2)}\n`);
 }
@@ -118,7 +119,7 @@ function buildZip(ver) {
   if (existsSync(zipPath)) {
     // overwrite on re-run
   }
-  const files = ['manifest.json', 'README.md', 'tests.json', 'canonical.json', 'patterns.json'];
+  const files = ['manifest.json', 'README.md', 'tests.json', 'canonical.json', 'patterns.json', 'schema.json'];
   for (const f of files) {
     if (!existsSync(join(ROOT, 'freetext', f))) {
       throw new Error(`missing freetext/${f}`);

@@ -1,5 +1,6 @@
 /**
  * Conformance harness for §6.1 freetext patterns.
+ * - Validates tests.json / canonical.json against freetext/schema.json (schemaVersion 2)
  * - Asserts every pattern string in freetext/patterns.json appears verbatim in SPEC.md
  * - Asserts every case has exactly the schemaVersion 2 fields and every expect key names a
  *   convention, so a misspelt key cannot pass as "not decoded"
@@ -13,12 +14,14 @@
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import Ajv2020 from 'ajv/dist/2020.js';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SPEC = readFileSync(join(ROOT, 'SPEC.md'), 'utf8');
 const patterns = JSON.parse(readFileSync(join(ROOT, 'freetext/patterns.json'), 'utf8'));
 const tests = JSON.parse(readFileSync(join(ROOT, 'freetext/tests.json'), 'utf8'));
 const canonicalCases = JSON.parse(readFileSync(join(ROOT, 'freetext/canonical.json'), 'utf8'));
+const suiteSchema = JSON.parse(readFileSync(join(ROOT, 'freetext/schema.json'), 'utf8'));
 
 /** §6.1 rule 5 decode order (claimed tokens; later overlaps fail). */
 const DECODE_ORDER = [
@@ -415,6 +418,25 @@ function caseFieldErrors(file, cases, resultField) {
   return errors;
 }
 
+function schemaErrors() {
+  const ajv = new Ajv2020({ allErrors: true, strict: true });
+  ajv.addSchema(suiteSchema);
+  const errors = [];
+  const validateTests = ajv.getSchema(suiteSchema.$id);
+  if (!validateTests(tests)) {
+    for (const err of validateTests.errors ?? []) {
+      errors.push(`tests.json${err.instancePath}: ${err.message}`);
+    }
+  }
+  const validateCanonical = ajv.getSchema(`${suiteSchema.$id}#/$defs/canonicalFile`);
+  if (!validateCanonical(canonicalCases)) {
+    for (const err of validateCanonical.errors ?? []) {
+      errors.push(`canonical.json${err.instancePath}: ${err.message}`);
+    }
+  }
+  return errors;
+}
+
 function exitWithErrors(errors) {
   console.error(`freetext check failed (${errors.length}):\n` + errors.map((e) => `  - ${e}`).join('\n'));
   process.exit(1);
@@ -422,6 +444,7 @@ function exitWithErrors(errors) {
 
 function runSuite() {
   const fieldErrors = [
+    ...schemaErrors(),
     ...caseFieldErrors('tests.json', tests, 'expect'),
     ...caseFieldErrors('canonical.json', canonicalCases, 'canonical'),
   ];
