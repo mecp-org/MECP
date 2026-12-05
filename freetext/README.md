@@ -10,7 +10,7 @@ Shared §6.1 decode vectors for MECP implementers. The normative wire rules live
 | `canonical.json` | Canonical-form cases: each `tests.json` input with its [§6.6](../SPEC.md#66-canonical-form) canonical string, or `null` if it is not an MECP message |
 | `schema.json` | JSON Schema (draft 2020-12) for `schemaVersion` 2: root validates `tests.json`; `$defs/canonicalFile` validates `canonical.json` |
 | `patterns.json` | Reference encode/decode patterns plus `decodeOrder` and per-convention `limits` (GPS bounds, callsign maxLength, pax/duration guards, …). Optional if you only need vectors |
-| `manifest.json` | `protocolVersion`, `schemaVersion`, `meaningChanges` (true when this release’s notes include decode/protocol meaning changes), file pointers (`schema` → `schema.json`) |
+| `manifest.json` | `protocolVersion`, `schemaVersion`, `meaningChanges`, `languagePacks` (SHA-256 of each `languages/*.json` except `_template.json`), file pointers (`schema` → `schema.json`, `languages` → `languages/`) |
 
 ## Pin a version
 
@@ -25,7 +25,7 @@ https://raw.githubusercontent.com/mecp-org/MECP/vX.Y.Z/freetext/manifest.json
 ```
 
 Or download the release asset `freetext-conformance-vX.Y.Z.zip` from
-[Releases](https://github.com/mecp-org/MECP/releases).
+[Releases](https://github.com/mecp-org/MECP/releases). The zip includes the suite files above plus a `languages/` directory of every shipped language pack. `manifest.languagePacks` lists the SHA-256 of each pack so sync scripts can detect drift without diffing JSON.
 
 Do **not** pin floating `main` — new cases land there continuously and would break clients without a deliberate upgrade.
 
