@@ -9,8 +9,9 @@
     "validate-spec": "node scripts/validate-spec.mjs",
     "test-freetext": "node scripts/check-freetext.mjs",
     "check-code-meanings": "node scripts/check-code-meanings.mjs",
+    "lint:js": "oxlint scripts",
     "lint:md": "markdownlint-cli2",
-    "validate": "npm run validate-languages && npm run check-code-meanings && npm run validate-spec && npm run test-freetext && npm run lint:md"
+    "validate": "npm run validate-languages && npm run check-code-meanings && npm run validate-spec && npm run test-freetext && npm run lint:js && npm run lint:md"
   },
   "simple-git-hooks": {
     "pre-commit": "npm run validate"
@@ -18,6 +19,7 @@
   "devDependencies": {
     "ajv": "^8.20.0",
     "markdownlint-cli2": "^0.24.1",
+    "oxlint": "^1.96.0",
     "simple-git-hooks": "^2.14.0"
   },
   "overrides": {

@@ -24,3 +24,9 @@ jobs:
           cache: npm
       - run: npm ci
       - run: npm run validate
+      - name: Check workflow files
+        shell: bash
+        run: |
+          bash <(curl --silent --fail --show-error --location \
+            https://raw.githubusercontent.com/rhysd/actionlint/v1.7.12/scripts/download-actionlint.bash)
+          ./actionlint -color
