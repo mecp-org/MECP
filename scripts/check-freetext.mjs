@@ -145,9 +145,12 @@ function validateGps(m) {
 }
 
 function validatePax(m, { freetext, pos }) {
-  const group1Start = pos + m.indices[1][0];
-  if (isDecimalFraction(freetext, group1Start)) return false;
-  if (isColonClockMinutes(freetext, group1Start, m[1])) return false;
+  // The guards apply to the whole number: the decode pattern's `0*` sits outside group 1.
+  let numberStart = pos + m.indices[1][0];
+  while (freetext[numberStart - 1] === '0') numberStart -= 1;
+  const number = freetext.slice(numberStart, pos + m.indices[1][1]);
+  if (isDecimalFraction(freetext, numberStart)) return false;
+  if (isColonClockMinutes(freetext, numberStart, number)) return false;
   return true;
 }
 
@@ -260,7 +263,7 @@ function decodeConvention(name, freetext, codes, claimed) {
   } else if (name === 'callsign') {
     value = { callsign: m[1].toUpperCase() };
   } else if (name === 'reference') {
-    value = { reference: m[1] };
+    value = { reference: normaliseReference(m[1]) };
   } else {
     return null;
   }
@@ -351,7 +354,7 @@ function canonicalConvention({ name, value, lo, hi }, freetext) {
     case 'callsign':
       return `~${value.callsign}`;
     case 'reference':
-      return `#${canonicalReference(value.reference)}`;
+      return `#${value.reference}`;
     case 'pax':
       return `${value.pax}pax`;
     case 'duration':
@@ -362,7 +365,7 @@ function canonicalConvention({ name, value, lo, hi }, freetext) {
 }
 
 /** §6.1 reference identity: case-insensitive, each run of `_` and `-` is one `-`. */
-function canonicalReference(tag) {
+function normaliseReference(tag) {
   return tag.toLowerCase().replace(/[_-]+/g, '-');
 }
 
@@ -386,12 +389,6 @@ function encodeCanonical(input) {
     ...claims.map((c) => canonicalConvention(c, env.freetext)),
     ...(remaining ? [remaining] : []),
   ].join(' ');
-}
-
-/** Decoded values compared by convention identity (reference tags are case-insensitive, `_` is `-`). */
-function sameMeaning(a, b) {
-  const identity = (v) => v && (v.reference ? { ...v, reference: canonicalReference(v.reference) } : v);
-  return deepEqual(identity(a), identity(b));
 }
 
 function caseFieldErrors(file, cases, resultField) {
@@ -468,7 +465,7 @@ function runSuite() {
       errors.push(`${label}: expected canonical ${JSON.stringify(t.canonical)}, got ${JSON.stringify(got)}`);
     }
     if (t.canonical === null) continue;
-    if (!sameMeaning(decodeMessage(t.canonical), decodeMessage(t.input))) {
+    if (!deepEqual(decodeMessage(t.canonical), decodeMessage(t.input))) {
       errors.push(`${label}: canonical ${JSON.stringify(t.canonical)} decodes differently from the input`);
     }
     const again = encodeCanonical(t.canonical);

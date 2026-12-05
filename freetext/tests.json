@@ -45,9 +45,14 @@
     "expect": { "reference": "basecamp" }
   },
   {
-    "title": "Reference: a separator run is kept whole",
+    "title": "Reference: decodes lowercase with `_` as `-`",
+    "input": "MECP/2/C08 #Base_Camp",
+    "expect": { "reference": "base-camp" }
+  },
+  {
+    "title": "Reference: a separator run normalises to one -",
     "input": "MECP/2/C08 #day--2",
-    "expect": { "reference": "day--2" }
+    "expect": { "reference": "day-2" }
   },
   {
     "title": "Reference: an ideographic space (U+3000) is a boundary",
@@ -217,6 +222,26 @@
   {
     "title": "Pax: clock minutes without @ are not a person count",
     "input": "MECP/1/S01 14:30 pax",
+    "expect": { "pax": null }
+  },
+  {
+    "title": "Pax: a decimal fraction with a leading zero is not a person count",
+    "input": "MECP/1/S01 1.05pax",
+    "expect": { "pax": null }
+  },
+  {
+    "title": "Pax: a second decimal fraction with a leading zero is not a person count",
+    "input": "MECP/1/S01 2.05pax",
+    "expect": { "pax": null }
+  },
+  {
+    "title": "Pax: zero-padded clock minutes without @ are not a person count",
+    "input": "MECP/1/S01 14:05 pax",
+    "expect": { "pax": null }
+  },
+  {
+    "title": "Pax: a coordinate-like fraction with a leading zero is not a person count",
+    "input": "MECP/1/S01 8.05417 pax",
     "expect": { "pax": null }
   },
   {

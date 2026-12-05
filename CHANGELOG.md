@@ -13,12 +13,14 @@ All notable changes to MECP will be documented in this file.
 - **Meaning change:** person count must not read a decimal fraction (`1.5 pax` is not 5 people) or glued `@H:MM` minutes (`@6:30pax`); unit-bearing duration must not read those same colon minutes (`@6:30h`, `@14:30min`)
 - **Meaning change:** an R03 bare number must not be the hour of a colon clock (`R03 14:30` / `ETA 14:30` are not 14-minute ETAs; use `@1430` for time); the next two characters after `:` are what count (`R03 14:300` also fails)
 - **Meaning change:** person count and unit-bearing duration must not read colon-clock minutes even without `@` (`14:30 pax`, `14:30h`)
+- **Meaning change:** person-count validation applies to the whole number including leading zeros, so `1.05pax` and `14:05 pax` are not person counts ([#69](https://github.com/mecp-org/MECP/issues/69))
 - Canonical form (§6.6): one encoded string per decoded message — codes in ASCII order, conventions in decode order, then the remaining freetext; [`freetext/canonical.json`](freetext/canonical.json) gives the canonical string for every `tests.json` input ([#57](https://github.com/mecp-org/MECP/issues/57))
 - **Meaning change:** a run of `_` and `-` in a reference is one `-`, so `#day--2` is `#day-2` and its canonical form matches the encode pattern ([#68](https://github.com/mecp-org/MECP/issues/68))
 
 ### Docs
 - Documentation structure for three audiences ([#55](https://github.com/mecp-org/MECP/issues/55), [#56](https://github.com/mecp-org/MECP/pull/56)): normative wire format in [`SPEC.md`](SPEC.md) with stable §6 numbering; brief §6/§7 stubs; README reordered (Protocol version after Known implementations); demote mecp-app from “reference implementation”; citation form `MECP v{semver} §{section}`; [`docs/EXTENDING.md`](docs/EXTENDING.md) and [`docs/adr/README.md`](docs/adr/README.md)
 - [ADR 0006](docs/adr/0006-private-use-and-b04.md): reject adopting FreeTAKTeam REM’s `B04` / `REMCS1:` into MECP; do not one-off-reserve `B04`; establish Private Use `U` + app designator ([#50](https://github.com/mecp-org/MECP/issues/50))
+- [`freetext/README.md`](freetext/README.md) lists the shape and normalisation of each decoded value
 
 ### Infrastructure
 - `validate-spec` / `check-freetext` / `cut-release` read and bump [`SPEC.md`](SPEC.md) as the normative home (patterns and §6.1 rule 4 boundary text)
@@ -26,6 +28,8 @@ All notable changes to MECP will be documented in this file.
 - `check-freetext` checks every `canonical.json` row with a reference §6.6 encoder: the input encodes to `canonical`, which decodes to the same values and re-encodes to itself
 - `cut-release` ships `canonical.json` in the conformance zip and lists it in `manifest.json`
 - `check-freetext` fails on a `tests.json` or `canonical.json` case with fields other than the schemaVersion 2 set, or an `expect` key that names no convention, so a misspelt key cannot pass as "not decoded"
+- `check-code-meanings` (in `npm run validate`) fails if a language pack drops a code released in the latest `v*` tag, or if a released code's `en.json` text changes
+- `check-freetext` decodes a reference lowercase with each run of `_`/`-` as one `-` (§6.1 identity); pinned by `#Base_Camp` and `#day--2`
 
 ---
 
