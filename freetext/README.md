@@ -9,7 +9,7 @@ Shared §6.1 decode vectors for MECP implementers. The normative wire rules live
 | `tests.json` | Decode cases |
 | `canonical.json` | Canonical-form cases: each `tests.json` input with its [§6.6](../SPEC.md#66-canonical-form) canonical string, or `null` if it is not an MECP message |
 | `schema.json` | JSON Schema (draft 2020-12) for `schemaVersion` 2: root validates `tests.json`; `$defs/canonicalFile` validates `canonical.json` |
-| `patterns.json` | Reference encode/decode patterns (optional if you only need vectors) |
+| `patterns.json` | Reference encode/decode patterns plus `decodeOrder` and per-convention `limits` (GPS bounds, callsign maxLength, pax/duration guards, …). Optional if you only need vectors |
 | `manifest.json` | `protocolVersion`, `schemaVersion`, file pointers (`schema` → `schema.json`) |
 
 ## Pin a version

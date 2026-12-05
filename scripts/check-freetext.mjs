@@ -1,6 +1,7 @@
 /**
  * Conformance harness for §6.1 freetext patterns.
  * - Validates tests.json / canonical.json against freetext/schema.json (schemaVersion 2)
+ * - Loads decodeOrder and per-convention limits from freetext/patterns.json
  * - Asserts every pattern string in freetext/patterns.json appears verbatim in SPEC.md
  * - Asserts every case has exactly the schemaVersion 2 fields and every expect key names a
  *   convention, so a misspelt key cannot pass as "not decoded"
@@ -23,17 +24,11 @@ const tests = JSON.parse(readFileSync(join(ROOT, 'freetext/tests.json'), 'utf8')
 const canonicalCases = JSON.parse(readFileSync(join(ROOT, 'freetext/canonical.json'), 'utf8'));
 const suiteSchema = JSON.parse(readFileSync(join(ROOT, 'freetext/schema.json'), 'utf8'));
 
-/** §6.1 rule 5 decode order (claimed tokens; later overlaps fail). */
-const DECODE_ORDER = [
-  'appDesignator',
-  'gps',
-  'timestamp',
-  'language',
-  'callsign',
-  'reference',
-  'pax',
-  'duration',
-];
+/** §6.1 rule 5 decode order — machine-readable in patterns.json (claimed tokens; later overlaps fail). */
+const DECODE_ORDER = patterns.decodeOrder;
+if (!Array.isArray(DECODE_ORDER) || DECODE_ORDER.length === 0) {
+  throw new Error('freetext/patterns.json must define a non-empty decodeOrder array');
+}
 
 /** Boundary class B, read from §6.1 rule 4 so the harness cannot drift from SPEC.md. */
 function boundaryClass() {
@@ -142,27 +137,39 @@ function isColonClockMinutes(freetext, group1Start, digits) {
 }
 
 function validateGps(m) {
-  const lat = Number(m[1]);
-  const lon = Number(m[2]);
-  return Number.isFinite(lat) && Number.isFinite(lon) && lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180;
+  const { lat, lon } = patterns.gps.limits;
+  const latN = Number(m[1]);
+  const lonN = Number(m[2]);
+  return (
+    Number.isFinite(latN) &&
+    Number.isFinite(lonN) &&
+    latN >= lat.min &&
+    latN <= lat.max &&
+    lonN >= lon.min &&
+    lonN <= lon.max
+  );
 }
 
 function validatePax(m, { freetext, pos }) {
+  const limits = patterns.pax.limits;
   // The guards apply to the whole number: the decode pattern's `0*` sits outside group 1.
   let numberStart = pos + m.indices[1][0];
-  while (freetext[numberStart - 1] === '0') numberStart -= 1;
+  if (limits.includeLeadingZerosInGuards) {
+    while (freetext[numberStart - 1] === '0') numberStart -= 1;
+  }
   const number = freetext.slice(numberStart, pos + m.indices[1][1]);
-  if (isDecimalFraction(freetext, numberStart)) return false;
-  if (isColonClockMinutes(freetext, numberStart, number)) return false;
+  if (limits.rejectDecimalFraction && isDecimalFraction(freetext, numberStart)) return false;
+  if (limits.rejectColonClockMinutes && isColonClockMinutes(freetext, numberStart, number)) return false;
   return true;
 }
 
 function validateCallsign(m) {
-  return m[1].length <= 12;
+  return m[1].length <= patterns.callsign.limits.maxLength;
 }
 
 /** After Identity normalisation the tag must match the §6.1 encode alphabet. */
 function validateReference(m) {
+  if (!patterns.reference.limits.normalisedMustMatchEncode) return true;
   return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normaliseReference(m[1]));
 }
 
@@ -201,12 +208,16 @@ function decodeConvention(name, freetext, codes, claimed) {
   if (name === 'appDesignator') {
     // First freetext token only (Additional Validation: match index 0).
     const m = firstValidMatch(spec.decode, freetext, null, claimed);
-    if (!m || m.index !== 0) return null;
+    if (!m || (spec.limits?.mustStartAtIndex0 && m.index !== 0)) return null;
     return { value: { appDesignator: m[1] }, lo: m.tokenLo, hi: m.tokenHi };
   }
 
   if (name === 'duration') {
-    const kinds = ['hm', 'h', 'min', 'd', 'bare'];
+    const kinds = spec.decodeKinds;
+    const limits = spec.limits;
+    if (!Array.isArray(kinds) || kinds.length !== spec.decode.length) {
+      throw new Error('duration.decodeKinds must align 1:1 with duration.decode');
+    }
     let best = null;
     spec.decode.forEach((pat, i) => {
       // The bare number (last) is a fallback, used only when no unit-bearing value matches.
@@ -216,25 +227,38 @@ function decodeConvention(name, freetext, codes, claimed) {
         pat,
         freetext,
         (mm, ctx) => {
-          if (!(toMinutes(kind, mm) > 0)) return false;
+          const minutes = toMinutes(kind, mm);
+          if (!(minutes >= limits.minMinutes)) return false;
           const group1Start = ctx.pos + mm.indices[1][0];
-          if (isColonClockMinutes(freetext, group1Start, mm[1])) return false;
+          if (limits.rejectColonClockMinutes && isColonClockMinutes(freetext, group1Start, mm[1])) {
+            return false;
+          }
           if (kind === 'bare') {
             // Group 2 present (47.3769), or `.`/`,` used as B before more digits (1.5h).
-            if (mm[2] !== undefined) return false;
+            if (limits.bareRejectsGroup2 && mm[2] !== undefined) return false;
             const group1End = ctx.pos + mm.indices[1][1];
             const sep = freetext[group1End];
             const next = freetext[group1End + 1];
-            if ((sep === '.' || sep === ',') && next >= '0' && next <= '9') return false;
+            if (
+              limits.bareRejectsDecimalBoundary &&
+              (sep === '.' || sep === ',') &&
+              next >= '0' &&
+              next <= '9'
+            ) {
+              return false;
+            }
             // Clock-shaped `H:MM` without `@` is not a bare ETA (`R03 14:30`).
             // Only the next two characters need form a minute value; further digits
             // do not revive the match (`R03 14:300` also fails).
-            if (sep === ':' && /^[0-5][0-9]/.test(freetext.slice(group1End + 1))) return false;
+            if (limits.bareRejectsColonMinutes && sep === ':' && /^[0-5][0-9]/.test(freetext.slice(group1End + 1))) {
+              return false;
+            }
             // Overlap with an earlier person-count claim is handled by rule 5 claiming.
             return true;
           }
           // Patterns 1–4: reject a number that is only the fractional part of a decimal.
-          return !isDecimalFraction(freetext, group1Start);
+          if (limits.rejectDecimalFraction && isDecimalFraction(freetext, group1Start)) return false;
+          return true;
         },
         claimed,
       );
@@ -471,11 +495,23 @@ function runSuite() {
   }
 
   for (const name of DECODE_ORDER) {
-    if (!patterns[name]) errors.push(`DECODE_ORDER names unknown convention: ${name}`);
+    if (!patterns[name] || typeof patterns[name] !== 'object' || Array.isArray(patterns[name])) {
+      errors.push(`decodeOrder names unknown convention: ${name}`);
+    }
   }
   for (const name of Object.keys(patterns)) {
-    if (name !== 'message' && !DECODE_ORDER.includes(name)) {
-      errors.push(`convention ${name} missing from DECODE_ORDER`);
+    if (name === 'message' || name === 'decodeOrder') continue;
+    if (!DECODE_ORDER.includes(name)) {
+      errors.push(`convention ${name} missing from decodeOrder`);
+    }
+  }
+  if (patterns.duration) {
+    const { decode, decodeKinds, limits } = patterns.duration;
+    if (!Array.isArray(decodeKinds) || decodeKinds.length !== decode.length) {
+      errors.push('duration.decodeKinds must be an array aligned 1:1 with duration.decode');
+    }
+    if (!limits || !(limits.minMinutes >= 1)) {
+      errors.push('duration.limits.minMinutes must be >= 1');
     }
   }
 
