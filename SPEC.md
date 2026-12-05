@@ -1,6 +1,6 @@
 # MECP Specification
 
-**Version:** 1.4.1
+**Version:** 1.5.0
 **Normative:** This document is the authoritative wire format for MECP.
 **Codebook:** Shared code IDs and English text live in [`languages/en.json`](languages/en.json).
 **Rationale:** Design narrative lives in [`MECP_Comprehensive_Brief.md`](MECP_Comprehensive_Brief.md).
