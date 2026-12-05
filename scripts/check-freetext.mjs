@@ -145,9 +145,12 @@ function validateGps(m) {
 }
 
 function validatePax(m, { freetext, pos }) {
-  const group1Start = pos + m.indices[1][0];
-  if (isDecimalFraction(freetext, group1Start)) return false;
-  if (isColonClockMinutes(freetext, group1Start, m[1])) return false;
+  // The guards apply to the whole number: the decode pattern's `0*` sits outside group 1.
+  let numberStart = pos + m.indices[1][0];
+  while (freetext[numberStart - 1] === '0') numberStart -= 1;
+  const number = freetext.slice(numberStart, pos + m.indices[1][1]);
+  if (isDecimalFraction(freetext, numberStart)) return false;
+  if (isColonClockMinutes(freetext, numberStart, number)) return false;
   return true;
 }
 

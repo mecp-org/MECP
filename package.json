@@ -8,8 +8,9 @@
     "validate-languages": "node scripts/validate-languages.mjs",
     "validate-spec": "node scripts/validate-spec.mjs",
     "test-freetext": "node scripts/check-freetext.mjs",
+    "check-code-meanings": "node scripts/check-code-meanings.mjs",
     "lint:md": "markdownlint-cli2",
-    "validate": "npm run validate-languages && npm run validate-spec && npm run test-freetext && npm run lint:md"
+    "validate": "npm run validate-languages && npm run check-code-meanings && npm run validate-spec && npm run test-freetext && npm run lint:md"
   },
   "simple-git-hooks": {
     "pre-commit": "npm run validate"
