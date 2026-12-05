@@ -4,6 +4,10 @@ All notable changes to MECP will be documented in this file.
 
 ## [Unreleased]
 
+---
+
+## [1.5.0] - 2026-12-05
+
 ### Protocol
 - **11 new codes** (109 → **120**): `M17` Heat stroke, `M18` Stroke, `M19` Head trauma, `M20` Medical evacuation needed, `S07` Need shelter / space for [N]pax, `D05` End of test, `T18` Railroad track damage / derailment, `T19` Dam damaged / collapsed, `T20` Power line / tower down, `W07` Tornado, `W08` Tropical cyclone / hurricane — suggested by [@rneese1969](https://github.com/rneese1969) (Rich, N4CNR) via [#7](https://github.com/mecp-org/MECP/issues/7); EmComm remaps / jurisdiction-specific codes rejected (append-only, worldwide)
 - Clarify §8: `isDrill` is set only by `D01`/`D02`; `D03`/`D05` end markers and `D04` do not; drill range is D01–D05 ([#54](https://github.com/mecp-org/MECP/pull/54))
