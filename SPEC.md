@@ -110,12 +110,12 @@ A single digit 0-3:
 #### Callsign
 
 - **Encode:** `~([A-Z0-9]+(?:/[A-Z0-9]+)*)`
-- **Decode:** `~([A-Za-z0-9/]+)` (normalise to uppercase)
+- **Decode:** `~([A-Za-z0-9]+(?:/[A-Za-z0-9]+)*)` (normalise to uppercase)
 - **Example:** `MECP/3/L20 ~VK2/OK1ABC/P`
 - **Also decoded:** `~vk2/ok1abc/p`
 - **Meaning:** "ROUTINE, node test from VK2/OK1ABC/P"
 - **Additional Validation:** group 1 is at most 12 characters, in both directions.
-- **Not decoded:** `~W1AW-9`. An AX.25 or APRS SSID is outside the alphabet, and `-` is not a boundary (rule 4), so this is not a callsign and is not read as `~W1AW` either. It MUST be left as freetext, and the message is still valid.
+- **Not decoded:** `~W1AW-9` (an AX.25 or APRS SSID is outside the alphabet, and `-` is not a boundary (rule 4), so this is not a callsign and is not read as `~W1AW` either). Empty `/` segments are outside the decode pattern, so `~/OK1ABC`, `~OK1ABC/` and `~A//B` are not callsigns. They MUST be left as freetext, and the message is still valid.
 
 #### Reference
 
@@ -125,6 +125,7 @@ A single digit 0-3:
 - **Example:** `MECP/2/C08 #basecamp`
 - **Also decoded:** `#base-camp`, `#base_camp`
 - **Meaning:** "SAFETY, rendezvous at basecamp"
+- **Additional Validation:** after Identity normalisation, the tag MUST match the encode alphabet (`[a-z0-9]+(?:-[a-z0-9]+)*`), so a leading or trailing separator (`#_hut`, `#hut_`) is not a reference.
 
 #### App designator (any U code)
 
