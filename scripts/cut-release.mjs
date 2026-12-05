@@ -4,6 +4,11 @@
  * commit, tag, or create the GitHub Release (the workflow does that).
  *
  * Usage: node scripts/cut-release.mjs <semver>
+ *
+ * If Unreleased (or an already-folded section for this version) contains
+ * **Meaning change:** entries, patch-only bumps are refused — cut a minor or
+ * major so protocolVersion signals the decode change. The stamped manifest
+ * sets meaningChanges so implementer sync scripts can stop on those releases.
  */
 import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
@@ -66,6 +71,52 @@ function bumpBrief(ver) {
   bumpVersionLine('SPEC.md', ver, 'SPEC.md');
 }
 
+/** True when release notes include a decode/protocol meaning change. */
+function changelogHasMeaningChanges(body) {
+  return /\*\*Meaning change:\*\*/.test(body);
+}
+
+function parseSemver(ver) {
+  const m = ver.match(SEMVER);
+  if (!m) throw new Error(`Invalid semver: ${ver}`);
+  return { major: Number(m[1]), minor: Number(m[2]), patch: Number(m[3]) };
+}
+
+/** Patch-only bumps must not ship decode meaning changes (use a minor or major). */
+function assertSemverFitsMeaningChanges(fromVer, toVer, meaningChanges) {
+  if (!meaningChanges) return;
+  const from = parseSemver(fromVer);
+  const to = parseSemver(toVer);
+  const patchOnly = to.major === from.major && to.minor === from.minor && to.patch > from.patch;
+  if (patchOnly) {
+    throw new Error(
+      `Unreleased has **Meaning change:** entries; ${fromVer} → ${toVer} is a patch-only bump. ` +
+        `Cut a minor or major (e.g. ${from.major}.${from.minor + 1}.0) so protocolVersion signals the decode change.`,
+    );
+  }
+}
+
+/** Body that will ship for `ver`: already-folded section, else current Unreleased. */
+function releaseNotesBody(ver) {
+  const text = read('CHANGELOG.md');
+  const esc = ver.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const foldedRe = new RegExp(
+    `^## \\[${esc}\\][^\\n]*\\n([\\s\\S]*?)(?=\\n---\\n|\\n## \\[)`,
+    'm',
+  );
+  const folded = text.match(foldedRe);
+  if (folded) {
+    const body = folded[1].trim();
+    if (!body) throw new Error(`## [${ver}] is empty — nothing to ship`);
+    return body;
+  }
+  const unreleased = text.match(/^## \[Unreleased\]\n([\s\S]*?)\n---\n+/m);
+  if (!unreleased) throw new Error('Could not find ## [Unreleased] section in CHANGELOG.md');
+  const body = unreleased[1].trim();
+  if (!body) throw new Error('## [Unreleased] is empty — nothing to ship');
+  return body;
+}
+
 function foldChangelog(ver) {
   const rel = 'CHANGELOG.md';
   const text = read(rel);
@@ -99,11 +150,12 @@ function foldChangelog(ver) {
   write('.release-notes.md', `${body}\n`);
 }
 
-function stampManifest(ver, schemaVersion) {
+function stampManifest(ver, schemaVersion, meaningChanges) {
   const rel = 'freetext/manifest.json';
   const manifest = {
     protocolVersion: ver,
     schemaVersion,
+    meaningChanges: Boolean(meaningChanges),
     generatedAt: new Date().toISOString(),
     tests: 'tests.json',
     canonical: 'canonical.json',
@@ -133,11 +185,15 @@ function buildZip(ver) {
 }
 
 const schemaVersion = detectSchemaVersion(read('freetext/tests.json'));
+const previousVersion = JSON.parse(read('package.json')).version;
+const meaningChanges = changelogHasMeaningChanges(releaseNotesBody(version));
+assertSemverFitsMeaningChanges(previousVersion, version, meaningChanges);
+
 bumpPackageJson(version);
 bumpPackageLock(version);
 bumpBrief(version);
 foldChangelog(version);
-stampManifest(version, schemaVersion);
+stampManifest(version, schemaVersion, meaningChanges);
 const zipName = buildZip(version);
 
 console.log(
@@ -146,6 +202,7 @@ console.log(
       version,
       tag: `v${version}`,
       schemaVersion,
+      meaningChanges,
       zip: zipName,
     },
     null,

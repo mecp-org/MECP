@@ -10,7 +10,7 @@ Shared §6.1 decode vectors for MECP implementers. The normative wire rules live
 | `canonical.json` | Canonical-form cases: each `tests.json` input with its [§6.6](../SPEC.md#66-canonical-form) canonical string, or `null` if it is not an MECP message |
 | `schema.json` | JSON Schema (draft 2020-12) for `schemaVersion` 2: root validates `tests.json`; `$defs/canonicalFile` validates `canonical.json` |
 | `patterns.json` | Reference encode/decode patterns plus `decodeOrder` and per-convention `limits` (GPS bounds, callsign maxLength, pax/duration guards, …). Optional if you only need vectors |
-| `manifest.json` | `protocolVersion`, `schemaVersion`, file pointers (`schema` → `schema.json`) |
+| `manifest.json` | `protocolVersion`, `schemaVersion`, `meaningChanges` (true when this release’s notes include decode/protocol meaning changes), file pointers (`schema` → `schema.json`) |
 
 ## Pin a version
 
@@ -59,6 +59,8 @@ Decoded values:
 | `duration` | integer minutes | `2h` → `120` |
 
 Assert `manifest.schemaVersion` is a version your runner understands before looping cases. When the case shape changes, MECP bumps `schemaVersion` in the next cut-release. Validate `tests.json` against [`schema.json`](schema.json) (and `canonical.json` against `#/$defs/canonicalFile`) so absent-key / `null` / value-shape rules are machine-checkable rather than harness comments only.
+
+When syncing a new pin, read `manifest.meaningChanges`. If it is `true`, stop and review — decode behaviour changed in that `protocolVersion` (MECP does not ship meaning changes in patch-only cuts).
 
 ## Integrate in CI (sketch)
 

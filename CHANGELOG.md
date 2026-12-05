@@ -35,6 +35,7 @@ All notable changes to MECP will be documented in this file.
 - `cut-release` is retryable after a partial failure: existing tag without a GitHub Release resumes; `foldChangelog` rebuilds notes from an already-folded version ([#70](https://github.com/mecp-org/MECP/issues/70))
 - [`freetext/schema.json`](freetext/schema.json) publishes the schemaVersion 2 JSON Schema for `tests.json` / `expect` (and `$defs/canonicalFile` for `canonical.json`); `check-freetext` validates both files against it; the conformance zip and manifest list `schema.json` ([#79](https://github.com/mecp-org/MECP/issues/79))
 - [`freetext/patterns.json`](freetext/patterns.json) carries `decodeOrder` and per-convention `limits` (GPS/callsign bounds, pax/duration decimal and colon-clock guards, reference encode-alphabet check); `check-freetext` loads them instead of hard-coding ([#80](https://github.com/mecp-org/MECP/issues/80))
+- `cut-release` stamps `manifest.meaningChanges` from `**Meaning change:**` changelog lines and refuses patch-only bumps when any are present; CONTRIBUTING / freetext README document the sync stop signal ([#81](https://github.com/mecp-org/MECP/issues/81))
 
 ---
 
