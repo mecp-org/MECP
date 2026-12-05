@@ -121,7 +121,7 @@ A single digit 0-3:
 
 - **Encode:** `#([a-z0-9]+(?:-[a-z0-9]+)*)`
 - **Decode:** `#([A-Za-z0-9_-]+)`
-- **Identity:** case-insensitive; `_` normalises to `-`; a missing separator is a distinct tag (`#basecamp` is not `#base-camp`). Encoders SHOULD emit lowercase letters, digits and `-` only. Tags are ASCII identifiers: `#避難所`, `#база` and `#café` are not references and MUST be left as freetext.
+- **Identity:** case-insensitive; each run of `_` and `-` normalises to one `-`; a missing separator is a distinct tag (`#basecamp` is not `#base-camp`). Encoders SHOULD emit lowercase letters, digits and `-` only. Tags are ASCII identifiers: `#避難所`, `#база` and `#café` are not references and MUST be left as freetext.
 - **Example:** `MECP/2/C08 #basecamp`
 - **Also decoded:** `#base-camp`, `#base_camp`
 - **Meaning:** "SAFETY, rendezvous at basecamp"
@@ -255,7 +255,7 @@ To produce it, decode the message (§6.1), then emit:
    | Timestamp | `@HHMM` | `@0630` |
    | Language hint | Lowercase, `-` between subtags | `@zh-cn` |
    | Callsign | Uppercase | `~DL/OK1ABC` |
-   | Reference | Lowercase, `_` replaced by `-` | `#base-camp` |
+   | Reference | Lowercase, each run of `_` and `-` replaced by one `-` | `#base-camp` |
    | Person count | `Npax`, no leading zeros | `4pax` |
    | Duration | `Nd` for whole days, else `Nh` for whole hours, else `NhMmin` above 60 minutes, else `Nmin`; no leading zeros | `1h30min` |
 

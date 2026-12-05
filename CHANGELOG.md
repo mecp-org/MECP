@@ -15,6 +15,7 @@ All notable changes to MECP will be documented in this file.
 - **Meaning change:** person count and unit-bearing duration must not read colon-clock minutes even without `@` (`14:30 pax`, `14:30h`)
 - **Meaning change:** person-count validation applies to the whole number including leading zeros, so `1.05pax` and `14:05 pax` are not person counts ([#69](https://github.com/mecp-org/MECP/issues/69))
 - Canonical form (§6.6): one encoded string per decoded message — codes in ASCII order, conventions in decode order, then the remaining freetext; [`freetext/canonical.json`](freetext/canonical.json) gives the canonical string for every `tests.json` input ([#57](https://github.com/mecp-org/MECP/issues/57))
+- **Meaning change:** a run of `_` and `-` in a reference is one `-`, so `#day--2` is `#day-2` and its canonical form matches the encode pattern ([#68](https://github.com/mecp-org/MECP/issues/68))
 
 ### Docs
 - Documentation structure for three audiences ([#55](https://github.com/mecp-org/MECP/issues/55), [#56](https://github.com/mecp-org/MECP/pull/56)): normative wire format in [`SPEC.md`](SPEC.md) with stable §6 numbering; brief §6/§7 stubs; README reordered (Protocol version after Known implementations); demote mecp-app from “reference implementation”; citation form `MECP v{semver} §{section}`; [`docs/EXTENDING.md`](docs/EXTENDING.md) and [`docs/adr/README.md`](docs/adr/README.md)
@@ -28,7 +29,7 @@ All notable changes to MECP will be documented in this file.
 - `cut-release` ships `canonical.json` in the conformance zip and lists it in `manifest.json`
 - `check-freetext` fails on a `tests.json` or `canonical.json` case with fields other than the schemaVersion 2 set, or an `expect` key that names no convention, so a misspelt key cannot pass as "not decoded"
 - `check-code-meanings` (in `npm run validate`) fails if a language pack drops a code released in the latest `v*` tag, or if a released code's `en.json` text changes
-- `check-freetext` decodes a reference lowercase with `_` as `-` (§6.1 identity) instead of as written; pinned by `#Base_Camp`
+- `check-freetext` decodes a reference lowercase with each run of `_`/`-` as one `-` (§6.1 identity); pinned by `#Base_Camp` and `#day--2`
 
 ---
 
