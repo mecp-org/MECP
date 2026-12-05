@@ -51,8 +51,8 @@ Decoded values:
 | `gps` | `{ "lat", "lon" }` numbers | `+48.8566, 2.3522` → `{ "lat": 48.8566, "lon": 2.3522 }` |
 | `timestamp` | `HH:MM` | `@6:30` → `06:30` |
 | `language` | string, lowercase, `_` → `-` | `@DE_at` → `de-at` |
-| `callsign` | string, uppercase | `~ok1abc` → `OK1ABC` |
-| `reference` | string, lowercase, each run of `_`/`-` → one `-` | `#Base_Camp` → `base-camp`, `#day--2` → `day-2` |
+| `callsign` | string, uppercase; empty `/` segments not decoded | `~ok1abc` → `OK1ABC`; `~/OK1ABC` → not decoded |
+| `reference` | string, lowercase, each run of `_`/`-` → one `-`; leading/trailing `-` not decoded | `#Base_Camp` → `base-camp`, `#day--2` → `day-2`; `#_hut` → not decoded |
 | `pax` | integer | `04pax` → `4` |
 | `duration` | integer minutes | `2h` → `120` |
 

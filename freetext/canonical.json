@@ -55,6 +55,16 @@
     "canonical": "MECP/2/C08 #day-2"
   },
   {
+    "title": "Reference: a leading separator is not a reference",
+    "input": "MECP/2/C08 #_hut",
+    "canonical": "MECP/2/C08 #_hut"
+  },
+  {
+    "title": "Reference: a trailing separator is not a reference",
+    "input": "MECP/2/C08 #hut_",
+    "canonical": "MECP/2/C08 #hut_"
+  },
+  {
     "title": "Reference: an ideographic space (U+3000) is a boundary",
     "input": "MECP/2/C08 #hut\u3000ok",
     "canonical": "MECP/2/C08 #hut ok"
@@ -293,6 +303,21 @@
     "title": "Callsign: an APRS/AX.25 SSID is not decoded, and the message is still valid",
     "input": "MECP/3/L20 ~W1AW-9",
     "canonical": "MECP/3/L20 ~W1AW-9"
+  },
+  {
+    "title": "Callsign: an empty leading slash segment is not a callsign",
+    "input": "MECP/3/L20 ~/OK1ABC",
+    "canonical": "MECP/3/L20 ~/OK1ABC"
+  },
+  {
+    "title": "Callsign: an empty trailing slash segment is not a callsign",
+    "input": "MECP/3/L20 ~OK1ABC/",
+    "canonical": "MECP/3/L20 ~OK1ABC/"
+  },
+  {
+    "title": "Callsign: an empty middle slash segment is not a callsign",
+    "input": "MECP/3/L20 ~A//B",
+    "canonical": "MECP/3/L20 ~A//B"
   },
   {
     "title": "Language: an underscore region tag is normalised to lowercase with a hyphen",

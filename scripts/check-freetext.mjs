@@ -158,6 +158,11 @@ function validateCallsign(m) {
   return m[1].length <= 12;
 }
 
+/** After Identity normalisation the tag must match the §6.1 encode alphabet. */
+function validateReference(m) {
+  return /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(normaliseReference(m[1]));
+}
+
 function toMinutes(kind, m) {
   const a = Number(m[1]);
   const b = m[2] !== undefined ? Number(m[2]) : 0;
@@ -246,9 +251,11 @@ function decodeConvention(name, freetext, codes, claimed) {
       ? validateGps
       : spec.validate === 'callsign'
         ? validateCallsign
-        : spec.validate === 'pax'
-          ? validatePax
-          : null;
+        : spec.validate === 'reference'
+          ? validateReference
+          : spec.validate === 'pax'
+            ? validatePax
+            : null;
   const m = firstValidMatch(spec.decode, freetext, validate, claimed);
   if (!m) return null;
   let value;
