@@ -1,15 +1,15 @@
 /**
  * Conformance harness for §6.1 freetext patterns.
- * - Validates tests.json / canonical.json against freetext/schema.json (schemaVersion 2)
+ * - Validates tests.json against freetext/schema.json (schemaVersion 3)
  * - Loads decodeOrder and per-convention limits from freetext/patterns.json
  * - Asserts every pattern string in freetext/patterns.json appears verbatim in SPEC.md
- * - Asserts every case has exactly the schemaVersion 2 fields and every expect key names a
+ * - Asserts every case has exactly the schemaVersion 3 fields and every expect key names a
  *   convention, so a misspelt key cannot pass as "not decoded"
  * - Decodes every convention in each freetext/tests.json input
  *   with RE2-compatible JS RegExp (no lookaround) and compares the result with expect;
  *   an absent key or a null value means the value is not decoded, and expect: null means
  *   not an MECP message
- * - Encodes each freetext/canonical.json input in §6.6 canonical form and checks it matches
+ * - Encodes each freetext/tests.json input in §6.6 canonical form and checks it matches
  *   canonical, decodes to the same values as the input, and re-encodes to itself
  */
 import { readFileSync } from 'node:fs';
@@ -21,7 +21,6 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SPEC = readFileSync(join(ROOT, 'SPEC.md'), 'utf8');
 const patterns = JSON.parse(readFileSync(join(ROOT, 'freetext/patterns.json'), 'utf8'));
 const tests = JSON.parse(readFileSync(join(ROOT, 'freetext/tests.json'), 'utf8'));
-const canonicalCases = JSON.parse(readFileSync(join(ROOT, 'freetext/canonical.json'), 'utf8'));
 const suiteSchema = JSON.parse(readFileSync(join(ROOT, 'freetext/schema.json'), 'utf8'));
 
 /** §6.1 rule 5 decode order — machine-readable in patterns.json (claimed tokens; later overlaps fail). */
@@ -425,17 +424,17 @@ function encodeCanonical(input) {
   ].join(' ');
 }
 
-function caseFieldErrors(file, cases, resultField) {
-  const fields = ['title', 'input', resultField];
+function caseFieldErrors() {
+  const fields = ['title', 'input', 'expect', 'canonical'];
   const errors = [];
-  for (const [index, testCase] of cases.entries()) {
+  for (const [index, testCase] of tests.entries()) {
     const keys = Object.keys(testCase);
     if (keys.length !== fields.length || !fields.every((field) => keys.includes(field))) {
-      errors.push(`${file}[${index}]: fields ${JSON.stringify(keys)}, expected ${JSON.stringify(fields)}`);
+      errors.push(`tests.json[${index}]: fields ${JSON.stringify(keys)}, expected ${JSON.stringify(fields)}`);
     }
     for (const name of Object.keys(testCase.expect ?? {})) {
       if (!DECODE_ORDER.includes(name)) {
-        errors.push(`${file}[${index}]: expect names unknown convention ${JSON.stringify(name)}`);
+        errors.push(`tests.json[${index}]: expect names unknown convention ${JSON.stringify(name)}`);
       }
     }
   }
@@ -444,18 +443,11 @@ function caseFieldErrors(file, cases, resultField) {
 
 function schemaErrors() {
   const ajv = new Ajv2020({ allErrors: true, strict: true });
-  ajv.addSchema(suiteSchema);
+  const validateTests = ajv.compile(suiteSchema);
   const errors = [];
-  const validateTests = ajv.getSchema(suiteSchema.$id);
   if (!validateTests(tests)) {
     for (const err of validateTests.errors ?? []) {
       errors.push(`tests.json${err.instancePath}: ${err.message}`);
-    }
-  }
-  const validateCanonical = ajv.getSchema(`${suiteSchema.$id}#/$defs/canonicalFile`);
-  if (!validateCanonical(canonicalCases)) {
-    for (const err of validateCanonical.errors ?? []) {
-      errors.push(`canonical.json${err.instancePath}: ${err.message}`);
     }
   }
   return errors;
@@ -467,31 +459,12 @@ function exitWithErrors(errors) {
 }
 
 function runSuite() {
-  const fieldErrors = [
-    ...schemaErrors(),
-    ...caseFieldErrors('tests.json', tests, 'expect'),
-    ...caseFieldErrors('canonical.json', canonicalCases, 'canonical'),
-  ];
+  const fieldErrors = [...schemaErrors(), ...caseFieldErrors()];
   if (fieldErrors.length) exitWithErrors(fieldErrors);
 
   const errors = [];
   for (const m of assertPatternsInSpec()) {
     errors.push(`pattern not found verbatim in SPEC.md: ${m}`);
-  }
-
-  // freetext/README.md promises canonical.json has every tests.json input, but the two
-  // lists are otherwise checked independently, so a new decode case can ship with no vector.
-  const testInputs = new Set(tests.map((t) => t.input));
-  const canonicalInputs = new Set(canonicalCases.map((t) => t.input));
-  for (const t of tests) {
-    if (!canonicalInputs.has(t.input)) {
-      errors.push(`tests.json input missing from canonical.json: ${JSON.stringify(t.input)}`);
-    }
-  }
-  for (const t of canonicalCases) {
-    if (!testInputs.has(t.input)) {
-      errors.push(`canonical.json input missing from tests.json: ${JSON.stringify(t.input)}`);
-    }
   }
 
   for (const name of DECODE_ORDER) {
@@ -524,7 +497,7 @@ function runSuite() {
     }
   }
 
-  for (const t of canonicalCases) {
+  for (const t of tests) {
     const label = `${t.title} (${JSON.stringify(t.input)})`;
     const got = encodeCanonical(t.input);
     if (got !== t.canonical) {
@@ -542,7 +515,7 @@ function runSuite() {
 
   if (errors.length) exitWithErrors(errors);
   console.log(
-    `freetext check passed (${tests.length} decode cases, ${canonicalCases.length} canonical cases, patterns present in SPEC.md).`,
+    `freetext check passed (${tests.length} decode and canonical cases, patterns present in SPEC.md).`,
   );
 }
 
