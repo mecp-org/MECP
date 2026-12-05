@@ -6,9 +6,8 @@ Shared §6.1 decode vectors for MECP implementers. The normative wire rules live
 
 | File | Role |
 |------|------|
-| `tests.json` | Decode cases |
-| `canonical.json` | Canonical-form cases: each `tests.json` input with its [§6.6](../SPEC.md#66-canonical-form) canonical string, or `null` if it is not an MECP message |
-| `schema.json` | JSON Schema (draft 2020-12) for `schemaVersion` 2: root validates `tests.json`; `$defs/canonicalFile` validates `canonical.json` |
+| `tests.json` | Decode and canonical-form cases |
+| `schema.json` | JSON Schema (draft 2020-12) for `schemaVersion` 3: validates `tests.json` |
 | `patterns.json` | Reference encode/decode patterns plus `decodeOrder` and per-convention `limits` (GPS bounds, callsign maxLength, pax/duration guards, …). Optional if you only need vectors |
 | `manifest.json` | `protocolVersion`, `schemaVersion`, `meaningChanges`, `languagePacks` (SHA-256 of each `languages/*.json` except `_template.json`), file pointers (`schema` → `schema.json`, `languages` → `languages/`) |
 
@@ -18,7 +17,6 @@ Replace `vX.Y.Z` with the protocol version you claim (same as the git tag / GitH
 
 ```text
 https://raw.githubusercontent.com/mecp-org/MECP/vX.Y.Z/freetext/tests.json
-https://raw.githubusercontent.com/mecp-org/MECP/vX.Y.Z/freetext/canonical.json
 https://raw.githubusercontent.com/mecp-org/MECP/vX.Y.Z/freetext/schema.json
 https://raw.githubusercontent.com/mecp-org/MECP/vX.Y.Z/freetext/patterns.json
 https://raw.githubusercontent.com/mecp-org/MECP/vX.Y.Z/freetext/manifest.json
@@ -29,7 +27,7 @@ Or download the release asset `freetext-conformance-vX.Y.Z.zip` from
 
 Do **not** pin floating `main` — new cases land there continuously and would break clients without a deliberate upgrade.
 
-## Case shape (`schemaVersion` 2)
+## Case shape (`schemaVersion` 3)
 
 Each element of `tests.json` is:
 
@@ -37,13 +35,17 @@ Each element of `tests.json` is:
 {
   "title": "Timestamp: out-of-range values are skipped and the first valid one is used",
   "input": "MECP/3/L06 @2460 @1400 @1530",
-  "expect": { "timestamp": "14:00" }
+  "expect": { "timestamp": "14:00" },
+  "message": { "severity": 3, "codes": ["L06"], "freetext": "@2460 @1530" },
+  "canonical": "MECP/3/L06 @1400 @2460 @1530"
 }
 ```
 
 - `title` — what the case checks.
 - `input` — full MECP wire string.
 - `expect` — the whole decode of `input`, keyed by convention (`appDesignator`, `gps`, `timestamp`, `language`, `callsign`, `reference`, `pax`, `duration`). An absent key or a `null` value means that convention does not decode, so compare every convention, not only the keys listed. `expect: null` means `input` is not an MECP message.
+- `message` — the rest of the decode of `input`: `severity` (integer), `codes` in message order, and `freetext`, the remaining freetext of [§6.6](../SPEC.md#66-canonical-form) rule 3 (`""` if none). `null` if `input` is not an MECP message.
+- `canonical` — the [§6.6](../SPEC.md#66-canonical-form) canonical form of `input`, or `null` if it is not an MECP message. An encoder given `message` and `expect` emits `canonical`.
 
 Decoded values:
 
@@ -58,7 +60,7 @@ Decoded values:
 | `pax` | integer | `04pax` → `4` |
 | `duration` | integer minutes | `2h` → `120` |
 
-Assert `manifest.schemaVersion` is a version your runner understands before looping cases. When the case shape changes, MECP bumps `schemaVersion` in the next cut-release. Validate `tests.json` against [`schema.json`](schema.json) (and `canonical.json` against `#/$defs/canonicalFile`) so absent-key / `null` / value-shape rules are machine-checkable rather than harness comments only.
+Assert `manifest.schemaVersion` is a version your runner understands before looping cases. When the case shape changes, MECP bumps `schemaVersion` in the next cut-release. Validate `tests.json` against [`schema.json`](schema.json) so absent-key / `null` / value-shape rules are machine-checkable rather than harness comments only.
 
 When syncing a new pin, read `manifest.meaningChanges`. If it is `true`, stop and review — decode behaviour changed in that `protocolVersion` (MECP does not ship meaning changes in patch-only cuts).
 
@@ -70,9 +72,9 @@ BASE=https://raw.githubusercontent.com/mecp-org/MECP/${VER}/freetext
 curl -fsSL "$BASE/manifest.json" -o manifest.json
 curl -fsSL "$BASE/tests.json" -o tests.json
 # optional: curl -fsSL "$BASE/patterns.json" -o patterns.json
-# optional: curl -fsSL "$BASE/canonical.json" -o canonical.json
 
-# Your runner: for each case, decode input with your engine and compare to expect.
+# Your runner: for each case, decode input with your engine and compare to expect;
+# if your engine encodes, encode message + expect and compare the result to canonical.
 # Fail the job on any mismatch. Refuse to run if schemaVersion is unsupported.
 ```
 

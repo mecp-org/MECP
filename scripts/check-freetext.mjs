@@ -1,16 +1,17 @@
 /**
  * Conformance harness for §6.1 freetext patterns.
- * - Validates tests.json / canonical.json against freetext/schema.json (schemaVersion 2)
+ * - Validates tests.json against freetext/schema.json (schemaVersion 3)
  * - Loads decodeOrder and per-convention limits from freetext/patterns.json
  * - Asserts every pattern string in freetext/patterns.json appears verbatim in SPEC.md
- * - Asserts every case has exactly the schemaVersion 2 fields and every expect key names a
+ * - Asserts every case has exactly the schemaVersion 3 fields and every expect key names a
  *   convention, so a misspelt key cannot pass as "not decoded"
  * - Decodes every convention in each freetext/tests.json input
  *   with RE2-compatible JS RegExp (no lookaround) and compares the result with expect;
  *   an absent key or a null value means the value is not decoded, and expect: null means
  *   not an MECP message
- * - Encodes each freetext/canonical.json input in §6.6 canonical form and checks it matches
- *   canonical, decodes to the same values as the input, and re-encodes to itself
+ * - Checks each case's message (severity, codes, remaining freetext) against the decode of input
+ * - Encodes each case's message and expect in §6.6 canonical form and checks it matches canonical;
+ *   checks canonical decodes to the same values as the input and re-encodes to itself
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -21,7 +22,6 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SPEC = readFileSync(join(ROOT, 'SPEC.md'), 'utf8');
 const patterns = JSON.parse(readFileSync(join(ROOT, 'freetext/patterns.json'), 'utf8'));
 const tests = JSON.parse(readFileSync(join(ROOT, 'freetext/tests.json'), 'utf8'));
-const canonicalCases = JSON.parse(readFileSync(join(ROOT, 'freetext/canonical.json'), 'utf8'));
 const suiteSchema = JSON.parse(readFileSync(join(ROOT, 'freetext/schema.json'), 'utf8'));
 
 /** §6.1 rule 5 decode order — machine-readable in patterns.json (claimed tokens; later overlaps fail). */
@@ -357,6 +357,24 @@ function decodeMessage(input) {
   return Object.assign({}, ...decoded.claims.map((c) => c.value));
 }
 
+/** §6.6 rule 3: whitespace that collapses to one space in the remaining freetext. */
+const CANONICAL_SPACE_RUN = /[\t \u00A0\u1680\u2000-\u200A\u202F\u205F\u3000\uFEFF]+/g;
+
+/** Severity, codes in message order, and the §6.6 rule 3 remaining freetext; null if it is not an MECP message. */
+function decodeEnvelope(input) {
+  const decoded = decodeClaims(input);
+  if (!decoded) return null;
+  const { env, claimed } = decoded;
+  // claimed holds UTF-16 indices, so split by code unit, not code point.
+  const freetext = env.freetext
+    .split('')
+    .filter((_, i) => !claimed.has(i))
+    .join('')
+    .replace(CANONICAL_SPACE_RUN, ' ')
+    .replace(/^ | $/g, '');
+  return { severity: Number(env.severity), codes: env.codes, freetext };
+}
+
 /** §6.6 GPS coordinate form. Intl formats decimal strings exactly; its default rounding is half away from zero. */
 const CANONICAL_COORDINATE = new Intl.NumberFormat('en-US', {
   minimumFractionDigits: 1,
@@ -372,15 +390,13 @@ function canonicalDuration(minutes) {
   return `${minutes}min`;
 }
 
-/** §6.6 table: one claimed convention in canonical form. */
-function canonicalConvention({ name, value, lo, hi }, freetext) {
+/** §6.6 table: one decoded convention value in canonical form. */
+function canonicalConvention(name, value) {
   switch (name) {
     case 'appDesignator':
       return value.appDesignator;
-    case 'gps': {
-      const m = freetext.slice(lo, hi).match(new RegExp(`^(?:${patterns.gps.decode})`));
-      return `${CANONICAL_COORDINATE.format(m[1])},${CANONICAL_COORDINATE.format(m[2])}`;
-    }
+    case 'gps':
+      return `${CANONICAL_COORDINATE.format(value.gps.lat)},${CANONICAL_COORDINATE.format(value.gps.lon)}`;
     case 'timestamp':
       return `@${value.timestamp.replace(':', '')}`;
     case 'language':
@@ -403,39 +419,41 @@ function normaliseReference(tag) {
   return tag.toLowerCase().replace(/[_-]+/g, '-');
 }
 
-/** §6.6 rule 3: whitespace that collapses to one space in the remaining freetext. */
-const CANONICAL_SPACE_RUN = /[\t \u00A0\u1680\u2000-\u200A\u202F\u205F\u3000\uFEFF]+/g;
+/** §6.6 canonical form of a decoded message: its envelope and its convention values. */
+function encodeMessage(message, conventions) {
+  const decoded = DECODE_ORDER.filter((name) => conventions[name] != null);
+  return [
+    `MECP/${message.severity}/${[...message.codes].sort().join(' ')}`,
+    ...decoded.map((name) => canonicalConvention(name, { [name]: conventions[name] })),
+    ...(message.freetext ? [message.freetext] : []),
+  ].join(' ');
+}
 
 /** §6.6 canonical form of a message, or null if it is not an MECP message. */
 function encodeCanonical(input) {
   const decoded = decodeClaims(input);
   if (!decoded) return null;
-  const { env, claims, claimed } = decoded;
-  // claimed holds UTF-16 indices, so split by code unit, not code point.
-  const remaining = env.freetext
-    .split('')
-    .filter((_, i) => !claimed.has(i))
-    .join('')
-    .replace(CANONICAL_SPACE_RUN, ' ')
-    .replace(/^ | $/g, '');
-  return [
-    `MECP/${env.severity}/${[...env.codes].sort().join(' ')}`,
-    ...claims.map((c) => canonicalConvention(c, env.freetext)),
-    ...(remaining ? [remaining] : []),
-  ].join(' ');
+  const conventions = decodeMessage(input);
+  const gps = decoded.claims.find((c) => c.name === 'gps');
+  if (gps) {
+    // Round the coordinates as written: digits past a number's precision can change the rounding.
+    const m = decoded.env.freetext.slice(gps.lo, gps.hi).match(new RegExp(`^(?:${patterns.gps.decode})`));
+    conventions.gps = { lat: m[1], lon: m[2] };
+  }
+  return encodeMessage(decodeEnvelope(input), conventions);
 }
 
-function caseFieldErrors(file, cases, resultField) {
-  const fields = ['title', 'input', resultField];
+function caseFieldErrors() {
+  const fields = ['title', 'input', 'expect', 'message', 'canonical'];
   const errors = [];
-  for (const [index, testCase] of cases.entries()) {
+  for (const [index, testCase] of tests.entries()) {
     const keys = Object.keys(testCase);
     if (keys.length !== fields.length || !fields.every((field) => keys.includes(field))) {
-      errors.push(`${file}[${index}]: fields ${JSON.stringify(keys)}, expected ${JSON.stringify(fields)}`);
+      errors.push(`tests.json[${index}]: fields ${JSON.stringify(keys)}, expected ${JSON.stringify(fields)}`);
     }
     for (const name of Object.keys(testCase.expect ?? {})) {
       if (!DECODE_ORDER.includes(name)) {
-        errors.push(`${file}[${index}]: expect names unknown convention ${JSON.stringify(name)}`);
+        errors.push(`tests.json[${index}]: expect names unknown convention ${JSON.stringify(name)}`);
       }
     }
   }
@@ -444,18 +462,11 @@ function caseFieldErrors(file, cases, resultField) {
 
 function schemaErrors() {
   const ajv = new Ajv2020({ allErrors: true, strict: true });
-  ajv.addSchema(suiteSchema);
+  const validateTests = ajv.compile(suiteSchema);
   const errors = [];
-  const validateTests = ajv.getSchema(suiteSchema.$id);
   if (!validateTests(tests)) {
     for (const err of validateTests.errors ?? []) {
       errors.push(`tests.json${err.instancePath}: ${err.message}`);
-    }
-  }
-  const validateCanonical = ajv.getSchema(`${suiteSchema.$id}#/$defs/canonicalFile`);
-  if (!validateCanonical(canonicalCases)) {
-    for (const err of validateCanonical.errors ?? []) {
-      errors.push(`canonical.json${err.instancePath}: ${err.message}`);
     }
   }
   return errors;
@@ -467,31 +478,12 @@ function exitWithErrors(errors) {
 }
 
 function runSuite() {
-  const fieldErrors = [
-    ...schemaErrors(),
-    ...caseFieldErrors('tests.json', tests, 'expect'),
-    ...caseFieldErrors('canonical.json', canonicalCases, 'canonical'),
-  ];
+  const fieldErrors = [...schemaErrors(), ...caseFieldErrors()];
   if (fieldErrors.length) exitWithErrors(fieldErrors);
 
   const errors = [];
   for (const m of assertPatternsInSpec()) {
     errors.push(`pattern not found verbatim in SPEC.md: ${m}`);
-  }
-
-  // freetext/README.md promises canonical.json has every tests.json input, but the two
-  // lists are otherwise checked independently, so a new decode case can ship with no vector.
-  const testInputs = new Set(tests.map((t) => t.input));
-  const canonicalInputs = new Set(canonicalCases.map((t) => t.input));
-  for (const t of tests) {
-    if (!canonicalInputs.has(t.input)) {
-      errors.push(`tests.json input missing from canonical.json: ${JSON.stringify(t.input)}`);
-    }
-  }
-  for (const t of canonicalCases) {
-    if (!testInputs.has(t.input)) {
-      errors.push(`canonical.json input missing from tests.json: ${JSON.stringify(t.input)}`);
-    }
   }
 
   for (const name of DECODE_ORDER) {
@@ -524,11 +516,21 @@ function runSuite() {
     }
   }
 
-  for (const t of canonicalCases) {
+  for (const t of tests) {
     const label = `${t.title} (${JSON.stringify(t.input)})`;
+    const gotMessage = decodeEnvelope(t.input);
+    if (!deepEqual(gotMessage, t.message)) {
+      errors.push(`${label}: expected message ${JSON.stringify(t.message)}, got ${JSON.stringify(gotMessage)}`);
+    }
     const got = encodeCanonical(t.input);
     if (got !== t.canonical) {
       errors.push(`${label}: expected canonical ${JSON.stringify(t.canonical)}, got ${JSON.stringify(got)}`);
+    }
+    if (t.message && t.expect) {
+      const encoded = encodeMessage(t.message, t.expect);
+      if (encoded !== t.canonical) {
+        errors.push(`${label}: message and expect encode to ${JSON.stringify(encoded)}, expected canonical ${JSON.stringify(t.canonical)}`);
+      }
     }
     if (t.canonical === null) continue;
     if (!deepEqual(decodeMessage(t.canonical), decodeMessage(t.input))) {
@@ -542,7 +544,7 @@ function runSuite() {
 
   if (errors.length) exitWithErrors(errors);
   console.log(
-    `freetext check passed (${tests.length} decode cases, ${canonicalCases.length} canonical cases, patterns present in SPEC.md).`,
+    `freetext check passed (${tests.length} decode and canonical cases, patterns present in SPEC.md).`,
   );
 }
 
