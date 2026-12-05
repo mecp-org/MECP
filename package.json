@@ -16,6 +16,7 @@
     "pre-commit": "npm run validate"
   },
   "devDependencies": {
+    "ajv": "^8.20.0",
     "markdownlint-cli2": "^0.24.1",
     "simple-git-hooks": "^2.14.0"
   },

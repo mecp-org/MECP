@@ -8,8 +8,9 @@ Shared §6.1 decode vectors for MECP implementers. The normative wire rules live
 |------|------|
 | `tests.json` | Decode cases |
 | `canonical.json` | Canonical-form cases: each `tests.json` input with its [§6.6](../SPEC.md#66-canonical-form) canonical string, or `null` if it is not an MECP message |
+| `schema.json` | JSON Schema (draft 2020-12) for `schemaVersion` 2: root validates `tests.json`; `$defs/canonicalFile` validates `canonical.json` |
 | `patterns.json` | Reference encode/decode patterns (optional if you only need vectors) |
-| `manifest.json` | `protocolVersion`, `schemaVersion`, file pointers |
+| `manifest.json` | `protocolVersion`, `schemaVersion`, file pointers (`schema` → `schema.json`) |
 
 ## Pin a version
 
@@ -18,6 +19,7 @@ Replace `vX.Y.Z` with the protocol version you claim (same as the git tag / GitH
 ```text
 https://raw.githubusercontent.com/mecp-org/MECP/vX.Y.Z/freetext/tests.json
 https://raw.githubusercontent.com/mecp-org/MECP/vX.Y.Z/freetext/canonical.json
+https://raw.githubusercontent.com/mecp-org/MECP/vX.Y.Z/freetext/schema.json
 https://raw.githubusercontent.com/mecp-org/MECP/vX.Y.Z/freetext/patterns.json
 https://raw.githubusercontent.com/mecp-org/MECP/vX.Y.Z/freetext/manifest.json
 ```
@@ -56,7 +58,7 @@ Decoded values:
 | `pax` | integer | `04pax` → `4` |
 | `duration` | integer minutes | `2h` → `120` |
 
-Assert `manifest.schemaVersion` is a version your runner understands before looping cases. When the case shape changes, MECP bumps `schemaVersion` in the next cut-release.
+Assert `manifest.schemaVersion` is a version your runner understands before looping cases. When the case shape changes, MECP bumps `schemaVersion` in the next cut-release. Validate `tests.json` against [`schema.json`](schema.json) (and `canonical.json` against `#/$defs/canonicalFile`) so absent-key / `null` / value-shape rules are machine-checkable rather than harness comments only.
 
 ## Integrate in CI (sketch)
 
