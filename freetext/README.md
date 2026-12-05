@@ -36,6 +36,7 @@ Each element of `tests.json` is:
   "title": "Timestamp: out-of-range values are skipped and the first valid one is used",
   "input": "MECP/3/L06 @2460 @1400 @1530",
   "expect": { "timestamp": "14:00" },
+  "message": { "severity": 3, "codes": ["L06"], "freetext": "@2460 @1530" },
   "canonical": "MECP/3/L06 @1400 @2460 @1530"
 }
 ```
@@ -43,7 +44,8 @@ Each element of `tests.json` is:
 - `title` — what the case checks.
 - `input` — full MECP wire string.
 - `expect` — the whole decode of `input`, keyed by convention (`appDesignator`, `gps`, `timestamp`, `language`, `callsign`, `reference`, `pax`, `duration`). An absent key or a `null` value means that convention does not decode, so compare every convention, not only the keys listed. `expect: null` means `input` is not an MECP message.
-- `canonical` — the [§6.6](../SPEC.md#66-canonical-form) canonical form of `input`, or `null` if it is not an MECP message.
+- `message` — the rest of the decode of `input`: `severity` (integer), `codes` in message order, and `freetext`, the remaining freetext of [§6.6](../SPEC.md#66-canonical-form) rule 3 (`""` if none). `null` if `input` is not an MECP message.
+- `canonical` — the [§6.6](../SPEC.md#66-canonical-form) canonical form of `input`, or `null` if it is not an MECP message. An encoder given `message` and `expect` emits `canonical`.
 
 Decoded values:
 
@@ -72,7 +74,7 @@ curl -fsSL "$BASE/tests.json" -o tests.json
 # optional: curl -fsSL "$BASE/patterns.json" -o patterns.json
 
 # Your runner: for each case, decode input with your engine and compare to expect;
-# if your engine encodes, also compare its canonical output to canonical.
+# if your engine encodes, encode message + expect and compare the result to canonical.
 # Fail the job on any mismatch. Refuse to run if schemaVersion is unsupported.
 ```
 

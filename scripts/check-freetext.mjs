@@ -9,8 +9,9 @@
  *   with RE2-compatible JS RegExp (no lookaround) and compares the result with expect;
  *   an absent key or a null value means the value is not decoded, and expect: null means
  *   not an MECP message
- * - Encodes each freetext/tests.json input in §6.6 canonical form and checks it matches
- *   canonical, decodes to the same values as the input, and re-encodes to itself
+ * - Checks each case's message (severity, codes, remaining freetext) against the decode of input
+ * - Encodes each case's message and expect in §6.6 canonical form and checks it matches canonical;
+ *   checks canonical decodes to the same values as the input and re-encodes to itself
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -356,6 +357,24 @@ function decodeMessage(input) {
   return Object.assign({}, ...decoded.claims.map((c) => c.value));
 }
 
+/** §6.6 rule 3: whitespace that collapses to one space in the remaining freetext. */
+const CANONICAL_SPACE_RUN = /[\t \u00A0\u1680\u2000-\u200A\u202F\u205F\u3000\uFEFF]+/g;
+
+/** Severity, codes in message order, and the §6.6 rule 3 remaining freetext; null if it is not an MECP message. */
+function decodeEnvelope(input) {
+  const decoded = decodeClaims(input);
+  if (!decoded) return null;
+  const { env, claimed } = decoded;
+  // claimed holds UTF-16 indices, so split by code unit, not code point.
+  const freetext = env.freetext
+    .split('')
+    .filter((_, i) => !claimed.has(i))
+    .join('')
+    .replace(CANONICAL_SPACE_RUN, ' ')
+    .replace(/^ | $/g, '');
+  return { severity: Number(env.severity), codes: env.codes, freetext };
+}
+
 /** §6.6 GPS coordinate form. Intl formats decimal strings exactly; its default rounding is half away from zero. */
 const CANONICAL_COORDINATE = new Intl.NumberFormat('en-US', {
   minimumFractionDigits: 1,
@@ -371,15 +390,13 @@ function canonicalDuration(minutes) {
   return `${minutes}min`;
 }
 
-/** §6.6 table: one claimed convention in canonical form. */
-function canonicalConvention({ name, value, lo, hi }, freetext) {
+/** §6.6 table: one decoded convention value in canonical form. */
+function canonicalConvention(name, value) {
   switch (name) {
     case 'appDesignator':
       return value.appDesignator;
-    case 'gps': {
-      const m = freetext.slice(lo, hi).match(new RegExp(`^(?:${patterns.gps.decode})`));
-      return `${CANONICAL_COORDINATE.format(m[1])},${CANONICAL_COORDINATE.format(m[2])}`;
-    }
+    case 'gps':
+      return `${CANONICAL_COORDINATE.format(value.gps.lat)},${CANONICAL_COORDINATE.format(value.gps.lon)}`;
     case 'timestamp':
       return `@${value.timestamp.replace(':', '')}`;
     case 'language':
@@ -402,30 +419,32 @@ function normaliseReference(tag) {
   return tag.toLowerCase().replace(/[_-]+/g, '-');
 }
 
-/** §6.6 rule 3: whitespace that collapses to one space in the remaining freetext. */
-const CANONICAL_SPACE_RUN = /[\t \u00A0\u1680\u2000-\u200A\u202F\u205F\u3000\uFEFF]+/g;
+/** §6.6 canonical form of a decoded message: its envelope and its convention values. */
+function encodeMessage(message, conventions) {
+  const decoded = DECODE_ORDER.filter((name) => conventions[name] != null);
+  return [
+    `MECP/${message.severity}/${[...message.codes].sort().join(' ')}`,
+    ...decoded.map((name) => canonicalConvention(name, { [name]: conventions[name] })),
+    ...(message.freetext ? [message.freetext] : []),
+  ].join(' ');
+}
 
 /** §6.6 canonical form of a message, or null if it is not an MECP message. */
 function encodeCanonical(input) {
   const decoded = decodeClaims(input);
   if (!decoded) return null;
-  const { env, claims, claimed } = decoded;
-  // claimed holds UTF-16 indices, so split by code unit, not code point.
-  const remaining = env.freetext
-    .split('')
-    .filter((_, i) => !claimed.has(i))
-    .join('')
-    .replace(CANONICAL_SPACE_RUN, ' ')
-    .replace(/^ | $/g, '');
-  return [
-    `MECP/${env.severity}/${[...env.codes].sort().join(' ')}`,
-    ...claims.map((c) => canonicalConvention(c, env.freetext)),
-    ...(remaining ? [remaining] : []),
-  ].join(' ');
+  const conventions = decodeMessage(input);
+  const gps = decoded.claims.find((c) => c.name === 'gps');
+  if (gps) {
+    // Round the coordinates as written: digits past a number's precision can change the rounding.
+    const m = decoded.env.freetext.slice(gps.lo, gps.hi).match(new RegExp(`^(?:${patterns.gps.decode})`));
+    conventions.gps = { lat: m[1], lon: m[2] };
+  }
+  return encodeMessage(decodeEnvelope(input), conventions);
 }
 
 function caseFieldErrors() {
-  const fields = ['title', 'input', 'expect', 'canonical'];
+  const fields = ['title', 'input', 'expect', 'message', 'canonical'];
   const errors = [];
   for (const [index, testCase] of tests.entries()) {
     const keys = Object.keys(testCase);
@@ -499,9 +518,19 @@ function runSuite() {
 
   for (const t of tests) {
     const label = `${t.title} (${JSON.stringify(t.input)})`;
+    const gotMessage = decodeEnvelope(t.input);
+    if (!deepEqual(gotMessage, t.message)) {
+      errors.push(`${label}: expected message ${JSON.stringify(t.message)}, got ${JSON.stringify(gotMessage)}`);
+    }
     const got = encodeCanonical(t.input);
     if (got !== t.canonical) {
       errors.push(`${label}: expected canonical ${JSON.stringify(t.canonical)}, got ${JSON.stringify(got)}`);
+    }
+    if (t.message && t.expect) {
+      const encoded = encodeMessage(t.message, t.expect);
+      if (encoded !== t.canonical) {
+        errors.push(`${label}: message and expect encode to ${JSON.stringify(encoded)}, expected canonical ${JSON.stringify(t.canonical)}`);
+      }
     }
     if (t.canonical === null) continue;
     if (!deepEqual(decodeMessage(t.canonical), decodeMessage(t.input))) {
