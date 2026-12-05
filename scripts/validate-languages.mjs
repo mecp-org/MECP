@@ -4,6 +4,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { languagePackHashes } from './language-pack-hashes.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LANGUAGES_DIR = join(ROOT, 'languages');
@@ -224,6 +225,31 @@ function main() {
         allowTodoPlaceholders: isTemplate,
       }),
     );
+  }
+
+  const manifestPath = join(ROOT, 'freetext/manifest.json');
+  try {
+    const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
+    if (manifest.languagePacks && typeof manifest.languagePacks === 'object') {
+      const current = languagePackHashes();
+      const expectedNames = Object.keys(manifest.languagePacks).sort();
+      const currentNames = Object.keys(current).sort();
+      if (expectedNames.join('\0') !== currentNames.join('\0')) {
+        allErrors.push(
+          `freetext/manifest.json languagePacks keys ${JSON.stringify(expectedNames)} !== ${JSON.stringify(currentNames)} (refresh hashes)`,
+        );
+      } else {
+        for (const name of expectedNames) {
+          if (manifest.languagePacks[name] !== current[name]) {
+            allErrors.push(
+              `freetext/manifest.json languagePacks[${name}] is stale (got ${current[name]}, refresh hashes)`,
+            );
+          }
+        }
+      }
+    }
+  } catch (err) {
+    allErrors.push(`freetext/manifest.json: ${err.message}`);
   }
 
   if (allErrors.length > 0) {

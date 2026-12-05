@@ -14,6 +14,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { languagePackHashes, languagePackPaths } from './language-pack-hashes.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SEMVER = /^([0-9]+)\.([0-9]+)\.([0-9]+)(?:-[0-9A-Za-z.-]+)?$/;
@@ -152,6 +153,7 @@ function foldChangelog(ver) {
 
 function stampManifest(ver, schemaVersion, meaningChanges) {
   const rel = 'freetext/manifest.json';
+  const packs = languagePackHashes();
   const manifest = {
     protocolVersion: ver,
     schemaVersion,
@@ -161,6 +163,8 @@ function stampManifest(ver, schemaVersion, meaningChanges) {
     canonical: 'canonical.json',
     patterns: 'patterns.json',
     schema: 'schema.json',
+    languages: 'languages/',
+    languagePacks: packs,
   };
   write(rel, `${JSON.stringify(manifest, null, 2)}\n`);
 }
@@ -177,7 +181,14 @@ function buildZip(ver) {
       throw new Error(`missing freetext/${f}`);
     }
   }
+  const packPaths = languagePackPaths();
+  if (!packPaths.length) throw new Error('no language packs found under languages/');
+  // Flat freetext suite files, plus languages/<pack>.json for pack drift checks.
   execFileSync('zip', ['-q', '-j', zipPath, ...files.map((f) => join('freetext', f))], {
+    cwd: ROOT,
+    stdio: 'inherit',
+  });
+  execFileSync('zip', ['-q', zipPath, ...packPaths], {
     cwd: ROOT,
     stdio: 'inherit',
   });
