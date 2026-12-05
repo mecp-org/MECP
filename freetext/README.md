@@ -52,7 +52,7 @@ Decoded values:
 | `timestamp` | `HH:MM` | `@6:30` → `06:30` |
 | `language` | string, lowercase, `_` → `-` | `@DE_at` → `de-at` |
 | `callsign` | string, uppercase | `~ok1abc` → `OK1ABC` |
-| `reference` | string, lowercase, `_` → `-` | `#Base_Camp` → `base-camp` |
+| `reference` | string, lowercase, each run of `_`/`-` → one `-` | `#Base_Camp` → `base-camp`, `#day--2` → `day-2` |
 | `pax` | integer | `04pax` → `4` |
 | `duration` | integer minutes | `2h` → `120` |
 
