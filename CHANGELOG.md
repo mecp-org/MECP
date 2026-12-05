@@ -29,6 +29,7 @@ All notable changes to MECP will be documented in this file.
 - `check-freetext` fails on a `tests.json` or `canonical.json` case with fields other than the schemaVersion 2 set, or an `expect` key that names no convention, so a misspelt key cannot pass as "not decoded"
 - `check-code-meanings` (in `npm run validate`) fails if a language pack drops a code released in the latest `v*` tag, or if a released code's `en.json` text changes
 - `check-freetext` decodes a reference lowercase with `_` as `-` (§6.1 identity) instead of as written; pinned by `#Base_Camp`
+- `cut-release` is retryable after a partial failure: existing tag without a GitHub Release resumes; `foldChangelog` rebuilds notes from an already-folded version ([#70](https://github.com/mecp-org/MECP/issues/70))
 
 ---
 

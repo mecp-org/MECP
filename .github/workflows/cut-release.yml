@@ -24,6 +24,7 @@ jobs:
       - name: Guard ref and tag
         env:
           VERSION: ${{ inputs.version }}
+          GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
           if [[ ! "$VERSION" =~ ^[0-9]+\.[0-9]+\.[0-9]+([-][0-9A-Za-z.-]+)?$ ]]; then
@@ -34,9 +35,12 @@ jobs:
             echo "Must run against main (got $(git rev-parse --abbrev-ref HEAD))"
             exit 1
           fi
-          if git rev-parse "v${VERSION}" >/dev/null 2>&1; then
-            echo "Tag v${VERSION} already exists"
+          if gh release view "v${VERSION}" >/dev/null 2>&1; then
+            echo "GitHub Release v${VERSION} already exists"
             exit 1
+          fi
+          if git rev-parse "v${VERSION}" >/dev/null 2>&1; then
+            echo "Tag v${VERSION} already exists but no GitHub Release — resuming"
           fi
           if [[ -n "$(git status --porcelain)" ]]; then
             echo "Working tree is dirty"
@@ -72,13 +76,21 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add package.json package-lock.json MECP_Comprehensive_Brief.md SPEC.md CHANGELOG.md freetext/manifest.json
-          git commit -m "release: v${VERSION}"
+          if git diff --cached --quiet; then
+            echo "No release file changes to commit (resume after partial cut)"
+          else
+            git commit -m "release: v${VERSION}"
+          fi
           if ! git diff --quiet HEAD; then
             echo "Release commit is missing changes to tracked files:"
             git status --short --untracked-files=no
             exit 1
           fi
-          git tag -a "v${VERSION}" -m "MECP v${VERSION}"
+          if git rev-parse "v${VERSION}" >/dev/null 2>&1; then
+            echo "Tag v${VERSION} already exists"
+          else
+            git tag -a "v${VERSION}" -m "MECP v${VERSION}"
+          fi
           git push origin main
           git push origin "v${VERSION}"
 
@@ -89,6 +101,10 @@ jobs:
           ZIP: ${{ steps.cut.outputs.zip }}
         run: |
           set -euo pipefail
+          if gh release view "v${VERSION}" >/dev/null 2>&1; then
+            echo "GitHub Release v${VERSION} already exists"
+            exit 0
+          fi
           gh release create "v${VERSION}" "$ZIP" \
             --title "v${VERSION}" \
             --notes-file .release-notes.md
