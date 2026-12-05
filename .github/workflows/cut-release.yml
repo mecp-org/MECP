@@ -65,9 +65,11 @@ jobs:
         run: |
           set -euo pipefail
           node scripts/cut-release.mjs "$VERSION"
-          echo "tag=v${VERSION}" >> "$GITHUB_OUTPUT"
-          echo "zip=freetext-conformance-v${VERSION}.zip" >> "$GITHUB_OUTPUT"
-          echo "branch=release/v${VERSION}" >> "$GITHUB_OUTPUT"
+          {
+            echo "tag=v${VERSION}"
+            echo "zip=freetext-conformance-v${VERSION}.zip"
+            echo "branch=release/v${VERSION}"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Validate
         run: npm run validate
@@ -110,20 +112,18 @@ jobs:
 
           PR=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
           if [[ -z "$PR" ]]; then
-            # Heredoc is indented with the step; strip that indent for the PR body.
-            BODY=$(sed 's/^              //' <<EOF
-              ## Summary
-              - Automated cut of **v${VERSION}** from [Cut release](${RUN_URL}).
-              - Lands version bumps, folded changelog, and stamped \`freetext/manifest.json\`.
-              - After merge, the same workflow tags \`v${VERSION}\` and publishes the GitHub Release + conformance zip.
-
-              ## Test plan
-              - [ ] \`validate\` required check green
-              EOF
-            )
+            {
+              echo "## Summary"
+              echo "- Automated cut of **v${VERSION}** from [Cut release](${RUN_URL})."
+              echo "- Lands version bumps, folded changelog, and stamped \`freetext/manifest.json\`."
+              echo "- After merge, the same workflow tags \`v${VERSION}\` and publishes the GitHub Release + conformance zip."
+              echo
+              echo "## Test plan"
+              echo "- [ ] \`validate\` required check green"
+            } > .release-pr-body.md
             gh pr create --base main --head "$BRANCH" \
               --title "release: v${VERSION}" \
-              --body "$BODY"
+              --body-file .release-pr-body.md
             PR=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number')
           fi
           echo "Waiting for PR #${PR} checks…"
