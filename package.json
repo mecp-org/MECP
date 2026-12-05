@@ -2,7 +2,7 @@
   "name": "mecp",
   "version": "1.4.1",
   "private": true,
-  "description": "MECP protocol specification and language packs",
+  "description": "MECP protocol specification, language packs, and web-ui strings",
   "scripts": {
     "prepare": "simple-git-hooks",
     "validate-languages": "node scripts/validate-languages.mjs",
@@ -20,7 +20,7 @@
   },
   "devDependencies": {
     "ajv": "^8.20.0",
-    "markdownlint-cli2": "^0.24.1",
+    "markdownlint-cli2": "^0.24.2",
     "oxlint": "^1.96.0",
     "simple-git-hooks": "^2.14.0"
   },

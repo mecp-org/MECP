@@ -92,7 +92,7 @@ Czech, Dutch, English, Farsi, French, German, Italian, Japanese, Norwegian, Poli
 
 ## Protocol version
 
-See [Releases](https://github.com/mecp-org/MECP/releases) for the current protocol version. Clients claim adherence by that version string (also the matching git tag, GitHub Release, and `version` field in `package.json`). The normative wire format lives in [`SPEC.md`](SPEC.md). Prefer citations of the form `MECP v{semver} §{section}` (e.g. `MECP v1.4.1 §6.1 rule 4`); older `S6…` / unversioned `§6…` refer to the same clauses at the cited release tag. Design rationale lives in [MECP_Comprehensive_Brief.md](MECP_Comprehensive_Brief.md).
+See [Releases](https://github.com/mecp-org/MECP/releases) for the current protocol version. **Watch or subscribe to Releases** (GitHub → Watch → Custom → Releases) so you get notified when the protocol, language packs, or conformance suite change. Clients claim adherence by that version string (also the matching git tag, GitHub Release, and `version` field in `package.json`). The normative wire format lives in [`SPEC.md`](SPEC.md). Prefer citations of the form `MECP v{semver} §{section}` (e.g. `MECP v1.4.1 §6.1 rule 4`); older `S6…` / unversioned `§6…` refer to the same clauses at the cited release tag. Design rationale lives in [MECP_Comprehensive_Brief.md](MECP_Comprehensive_Brief.md).
 
 ### Freetext conformance for implementers
 

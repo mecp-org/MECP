@@ -2,7 +2,7 @@
 
 Thank you for your interest in MECP. This project saves lives by enabling cross-language communication over mesh networks. Every contribution matters.
 
-This repository holds the **protocol** and **language packs**. Client implementations live in [mecp-org/mecp-app](https://github.com/mecp-org/mecp-app).
+This repository holds the **protocol**, **language packs**, and **web-ui** site/web-tool strings. Client implementations live in [mecp-org/mecp-app](https://github.com/mecp-org/mecp-app) and other projects listed in the README.
 
 ## How to Contribute
 
@@ -90,4 +90,4 @@ This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md). Be kind. Th
 ## License
 
 - Protocol specification: CC0 (public domain)
-- Language files: CC BY 4.0
+- Language packs (`languages/`) and site/web-tool UI strings (`web-ui/`): CC BY 4.0
