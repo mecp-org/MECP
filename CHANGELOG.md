@@ -4,6 +4,9 @@ All notable changes to MECP will be documented in this file.
 
 ## [Unreleased]
 
+### Infrastructure
+- `cut-release` lands the release commit through a PR (ruleset requires `validate` on `main`; Actions cannot push the commit directly), then tags and publishes the GitHub Release
+
 ---
 
 ## [1.5.0] - 2026-12-05
