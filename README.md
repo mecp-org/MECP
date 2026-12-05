@@ -101,7 +101,8 @@ Pin the §6.1 decode suite from a **release tag** (or the `freetext-conformance-
 ## Project Structure
 
 ```
-languages/                   Official translation packs (JSON, one per language)
+languages/                   Codebook packs (codes + ui.unknown_code), one JSON per language
+web-ui/                      Site and web-tool UI strings (separate from client codebook sync)
 freetext/                    §6.1 patterns, decode cases, manifest (pin by release tag)
 SPEC.md                      Normative wire format (§6)
 MECP_Comprehensive_Brief.md  Protocol narrative and design rationale

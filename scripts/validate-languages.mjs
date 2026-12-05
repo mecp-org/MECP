@@ -150,18 +150,15 @@ function validateLanguageFile(filename, data, reference, options) {
     }
   }
 
-  const { missing: missingUi, extra: extraUi } = diffKeys(
-    Object.keys(reference.ui),
-    Object.keys(data.ui),
-  );
+  // Packs keep codebook UI only (unknown_code). Site/web-tool strings live in web-ui/.
+  const packUiKeys = ['unknown_code'];
+  const { missing: missingUi, extra: extraUi } = diffKeys(packUiKeys, Object.keys(data.ui));
   if (missingUi.length) {
-    errors.push(
-      `${prefix}: missing ui keys (${missingUi.length}): ${missingUi.slice(0, 20).join(', ')}${missingUi.length > 20 ? ', ...' : ''}`,
-    );
+    errors.push(`${prefix}: missing ui keys (${missingUi.join(', ')})`);
   }
   if (extraUi.length) {
     errors.push(
-      `${prefix}: unexpected ui keys (${extraUi.length}): ${extraUi.slice(0, 20).join(', ')}${extraUi.length > 20 ? ', ...' : ''}`,
+      `${prefix}: unexpected ui keys (${extraUi.length}) — site/web-tool strings belong in web-ui/: ${extraUi.slice(0, 20).join(', ')}${extraUi.length > 20 ? ', ...' : ''}`,
     );
   }
 
