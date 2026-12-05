@@ -1,6 +1,5 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://raw.githubusercontent.com/mecp-org/MECP/main/freetext/schema.json",
   "title": "MECP freetext conformance suite (schemaVersion 3)",
   "description": "Root schema validates tests.json. An absent expect key or a null value means that convention did not decode — compare every convention, not only the keys listed. expect: null means input is not an MECP message.",
   "$defs": {

@@ -443,9 +443,8 @@ function caseFieldErrors() {
 
 function schemaErrors() {
   const ajv = new Ajv2020({ allErrors: true, strict: true });
-  ajv.addSchema(suiteSchema);
+  const validateTests = ajv.compile(suiteSchema);
   const errors = [];
-  const validateTests = ajv.getSchema(suiteSchema.$id);
   if (!validateTests(tests)) {
     for (const err of validateTests.errors ?? []) {
       errors.push(`tests.json${err.instancePath}: ${err.message}`);
