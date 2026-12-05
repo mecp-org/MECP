@@ -10,12 +10,15 @@ This repository holds the **protocol** and **language packs**. Client implementa
 
 The highest-impact contribution is adding or verifying a language translation.
 
-1. Copy `languages/_template.json` to `languages/XX.json` (ISO 639-1 code)
-2. Translate every code and UI string
-3. Use the English file (`languages/en.json`) as the reference for context on each code
-4. Validate the file schema: `npm run validate-languages`
-5. Submit a pull request with the title: `lang: Add [Language Name] translation`
-6. A native speaker must review before merge
+Language packs (`languages/`) hold the **codebook**: severities, categories, codes, and `ui.unknown_code`. Site and web-tool copy lives in [`web-ui/`](web-ui/) so client pack sync is not coupled to website strings.
+
+1. Copy `languages/_template.json` → `languages/XX.json` and `web-ui/_template.json` → `web-ui/XX.json` (ISO 639-1 code)
+2. Translate every code in the language pack and every string in the matching `web-ui` file
+3. Use `languages/en.json` / `web-ui/en.json` as the English reference
+4. Validate: `npm run validate-languages` and `npm run validate-web-ui` (or `npm run validate`)
+5. If you change any `languages/*.json` file, run `npm run stamp-language-hashes` so `freetext/manifest.json` digests stay current
+6. Submit a pull request with the title: `lang: Add [Language Name] translation`
+7. A native speaker must review before merge
 
 **Warning:** Machine-translated emergency phrases are dangerous. "Fracture" mistranslated as "crack" in the wrong sense could cause real problems. Every translation must be verified by a native speaker who understands emergency/medical terminology.
 

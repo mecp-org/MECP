@@ -6,12 +6,14 @@
   "scripts": {
     "prepare": "simple-git-hooks",
     "validate-languages": "node scripts/validate-languages.mjs",
+    "validate-web-ui": "node scripts/validate-web-ui.mjs",
     "validate-spec": "node scripts/validate-spec.mjs",
     "test-freetext": "node scripts/check-freetext.mjs",
     "check-code-meanings": "node scripts/check-code-meanings.mjs",
     "lint:js": "oxlint scripts",
     "lint:md": "markdownlint-cli2",
-    "validate": "npm run validate-languages && npm run check-code-meanings && npm run validate-spec && npm run test-freetext && npm run lint:js && npm run lint:md"
+    "validate": "npm run validate-languages && npm run validate-web-ui && npm run check-code-meanings && npm run validate-spec && npm run test-freetext && npm run lint:js && npm run lint:md",
+    "stamp-language-hashes": "node scripts/stamp-language-hashes.mjs"
   },
   "simple-git-hooks": {
     "pre-commit": "npm run validate"

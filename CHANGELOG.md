@@ -37,6 +37,7 @@ All notable changes to MECP will be documented in this file.
 - [`freetext/patterns.json`](freetext/patterns.json) carries `decodeOrder` and per-convention `limits` (GPS/callsign bounds, pax/duration decimal and colon-clock guards, reference encode-alphabet check); `check-freetext` loads them instead of hard-coding ([#80](https://github.com/mecp-org/MECP/issues/80))
 - `cut-release` stamps `manifest.meaningChanges` from `**Meaning change:**` changelog lines and refuses patch-only bumps when any are present; CONTRIBUTING / freetext README document the sync stop signal ([#81](https://github.com/mecp-org/MECP/issues/81))
 - Conformance zip includes `languages/*.json`; `manifest.languagePacks` holds SHA-256 digests of each pack; `validate-languages` fails if those digests are stale ([#82](https://github.com/mecp-org/MECP/issues/82))
+- Site and web-tool UI strings moved from `languages/*.json` into [`web-ui/`](web-ui/); packs keep only `ui.unknown_code` with the codebook ([#83](https://github.com/mecp-org/MECP/issues/83))
 
 ---
 
