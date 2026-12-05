@@ -5,6 +5,7 @@ All notable changes to MECP will be documented in this file.
 ## [Unreleased]
 
 ### Infrastructure
+- **`schemaVersion` 3:** `freetext/canonical.json` is merged into `freetext/tests.json`; each case now has `title`, `input`, `expect` and `canonical` ([#74](https://github.com/mecp-org/MECP/issues/74))
 - `cut-release` lands the release commit through a PR (ruleset requires `validate` on `main`; Actions cannot push the commit directly), then tags and publishes the GitHub Release
 
 ---

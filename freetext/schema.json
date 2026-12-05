@@ -1,8 +1,8 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
   "$id": "https://raw.githubusercontent.com/mecp-org/MECP/main/freetext/schema.json",
-  "title": "MECP freetext conformance suite (schemaVersion 2)",
-  "description": "Root schema validates tests.json. Use $defs/canonicalFile for canonical.json. An absent expect key or a null value means that convention did not decode — compare every convention, not only the keys listed. expect: null means input is not an MECP message.",
+  "title": "MECP freetext conformance suite (schemaVersion 3)",
+  "description": "Root schema validates tests.json. An absent expect key or a null value means that convention did not decode — compare every convention, not only the keys listed. expect: null means input is not an MECP message.",
   "$defs": {
     "gps": {
       "type": "object",
@@ -79,31 +79,18 @@
       "properties": {
         "title": { "type": "string", "minLength": 1 },
         "input": { "type": "string", "minLength": 1 },
-        "expect": { "$ref": "#/$defs/expect" }
-      },
-      "required": ["title", "input", "expect"],
-      "additionalProperties": false
-    },
-    "canonicalCase": {
-      "type": "object",
-      "properties": {
-        "title": { "type": "string", "minLength": 1 },
-        "input": { "type": "string", "minLength": 1 },
+        "expect": { "$ref": "#/$defs/expect" },
         "canonical": {
           "description": "§6.6 canonical form, or null if input is not an MECP message.",
           "oneOf": [{ "type": "string", "minLength": 1 }, { "type": "null" }]
         }
       },
-      "required": ["title", "input", "canonical"],
+      "required": ["title", "input", "expect", "canonical"],
       "additionalProperties": false
     },
     "testsFile": {
       "type": "array",
       "items": { "$ref": "#/$defs/testCase" }
-    },
-    "canonicalFile": {
-      "type": "array",
-      "items": { "$ref": "#/$defs/canonicalCase" }
     }
   },
   "$ref": "#/$defs/testsFile"
