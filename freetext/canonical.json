@@ -45,6 +45,11 @@
     "canonical": "MECP/2/C08 #basecamp"
   },
   {
+    "title": "Reference: decodes lowercase with `_` as `-`",
+    "input": "MECP/2/C08 #Base_Camp",
+    "canonical": "MECP/2/C08 #base-camp"
+  },
+  {
     "title": "Reference: an ideographic space (U+3000) is a boundary",
     "input": "MECP/2/C08 #hut\u3000ok",
     "canonical": "MECP/2/C08 #hut ok"
