@@ -69,8 +69,19 @@ function bumpBrief(ver) {
 function foldChangelog(ver) {
   const rel = 'CHANGELOG.md';
   const text = read(rel);
-  if (text.includes(`## [${ver}]`)) {
-    throw new Error(`CHANGELOG already has ## [${ver}]`);
+  // Resume after a partial cut: version already folded — just rebuild release notes.
+  const esc = ver.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // Do not use `$` here: with /m it matches end-of-line and would capture an empty body.
+  const foldedRe = new RegExp(
+    `^## \\[${esc}\\][^\\n]*\\n([\\s\\S]*?)(?=\\n---\\n|\\n## \\[)`,
+    'm',
+  );
+  const folded = text.match(foldedRe);
+  if (folded) {
+    const body = folded[1].trim();
+    if (!body) throw new Error(`## [${ver}] is empty — nothing to ship`);
+    write('.release-notes.md', `${body}\n`);
+    return;
   }
   // Consume Unreleased through its trailing --- so we do not double the rule.
   const unreleasedRe = /^## \[Unreleased\]\n([\s\S]*?)\n---\n+/m;
