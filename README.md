@@ -16,7 +16,7 @@ MECP/0/M01 M07 P05 2pax 48.6520,20.1305
 ```
 = MAYDAY: Injury, Fracture/immobile, 2 people, at GPS 48.6520, 20.1305
 
-Try the offline web tool or mobile app in [mecp-app](https://github.com/mecp-org/mecp-app).
+See [Known implementations](#known-implementations) for clients that compose and decode MECP.
 
 ## Message Format
 
@@ -83,16 +83,16 @@ Czech, Dutch, English, Farsi, French, German, Italian, Japanese, Norwegian, Poli
 
 ## Known implementations
 
-- **mecp-app** — [mecp-org/mecp-app](https://github.com/mecp-org/mecp-app): MECP stack with an Expo/React Native Meshtastic client, offline web PWA, TypeScript `@mecp/engine`, and language examples. Built against pre-release spec items; not yet compliant with the current spec.
+- **MeshCore Companion** — [edleeman17/meshcore-companion](https://github.com/edleeman17/meshcore-companion): self-hosted web app (PWA) and bridge for a MeshCore companion radio that decodes MECP into severity-coloured cards, composes MECP from a form with a one-packet byte check, and pushes MAYDAY/URGENT alerts; passes the MECP v1.5.0 decode and canonical vectors.
 - **mesh-client** — [Colorado-Mesh/mesh-client](https://github.com/Colorado-Mesh/mesh-client): cross-platform Electron desktop client for Meshtastic, MeshCore, and Reticulum with MECP compose, decode, and incident handling.
 - **TAK bridge** — [Colorado-Mesh/meshcore-tak-bridge](https://github.com/Colorado-Mesh/meshcore-tak-bridge): Android bridge from a MeshCore companion radio to ATAK that surfaces inbound MECP messages in English and as severity-coloured map markers.
 - **REM** — [FreeTAKTeam/reticulum_mobile_emergency_management](https://github.com/FreeTAKTeam/reticulum_mobile_emergency_management): Android situational-awareness app for Reticulum mesh that uses MECP for events, household status, and cross-language field messaging.
 - **Wadamesh** — [wadamesh.com/apps.html#mecp](https://www.wadamesh.com/apps.html#mecp): on-device MeshCore store app that composes and decodes MECP emergency messages on the radio itself.
-- **MeshCore Companion** — [edleeman17/meshcore-companion](https://github.com/edleeman17/meshcore-companion): self-hosted web app (PWA) and bridge for a MeshCore companion radio that decodes MECP into severity-coloured cards, composes MECP from a form with a one-packet byte check, and pushes MAYDAY/URGENT alerts; passes the MECP v1.5.0 decode and canonical vectors.
+- **mecp-app** — [mecp-org/mecp-app](https://github.com/mecp-org/mecp-app): historical Expo/React Native Meshtastic client, offline web PWA, and TypeScript `@mecp/engine`. Not actively maintained; built against pre-release spec items and not compliant with the current spec.
 
 ## Protocol version
 
-See [Releases](https://github.com/mecp-org/MECP/releases) for the current protocol version. **Watch or subscribe to Releases** (GitHub → Watch → Custom → Releases) so you get notified when the protocol, language packs, or conformance suite change. Clients claim adherence by that version string (also the matching git tag, GitHub Release, and `version` field in `package.json`). The normative wire format lives in [`SPEC.md`](SPEC.md). Prefer citations of the form `MECP v{semver} §{section}` (e.g. `MECP v1.4.1 §6.1 rule 4`); older `S6…` / unversioned `§6…` refer to the same clauses at the cited release tag. Design rationale lives in [MECP_Comprehensive_Brief.md](MECP_Comprehensive_Brief.md).
+See [Releases](https://github.com/mecp-org/MECP/releases) for the current protocol version. **Watch or subscribe to Releases** (GitHub → Watch → Custom → Releases) so you get notified when the protocol, language packs, or conformance suite change. Clients claim adherence by that version string (also the matching git tag, GitHub Release, and `version` field in `package.json`). The normative wire format lives in [`SPEC.md`](SPEC.md). Prefer citations of the form `MECP v{semver} §{section}` (e.g. `MECP v1.5.0 §6.1 rule 4`); older `S6…` / unversioned `§6…` refer to the same clauses at the cited release tag. Design rationale lives in [MECP_Comprehensive_Brief.md](MECP_Comprehensive_Brief.md).
 
 ### Freetext conformance for implementers
 
@@ -124,6 +124,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). The highest-impact contribution is addin
 | Protocol specification | CC0 1.0 (public domain) |
 | Language files | CC BY 4.0 |
 | Original implementation (snapshot) | [MIT](LICENSE-ORIGINAL-APP-MIT) (Xiang Wong; scoped) |
-| Current combined mecp-app | [GPLv3](https://github.com/mecp-org/mecp-app) |
+| Combined mecp-app (unmaintained) | [GPLv3](https://github.com/mecp-org/mecp-app) |
 
-The protocol is free forever. Anyone may implement MECP without restriction. Xiang Wong's [original implementation code](LICENSE-ORIGINAL-APP-MIT) is also offered under MIT at the specified historical snapshot. The current combined [mecp-app](https://github.com/mecp-org/mecp-app) repository remains identified as GPLv3; MIT permission for later contributions has not yet been established.
+The protocol is free forever. Anyone may implement MECP without restriction. Xiang Wong's [original implementation code](LICENSE-ORIGINAL-APP-MIT) is also offered under MIT at the specified historical snapshot. The combined [mecp-app](https://github.com/mecp-org/mecp-app) tree remains GPLv3; MIT permission for later contributions has not yet been established.

@@ -27,6 +27,8 @@ Or download the release asset `freetext-conformance-vX.Y.Z.zip` from
 
 Do **not** pin floating `main` — new cases land there continuously and would break clients without a deliberate upgrade.
 
+The latest released tag is **v1.5.0**. That release still ships **schemaVersion 2** with a separate `canonical.json`. This tree on `main` is already **schemaVersion 3** (canonical on each `tests.json` case; no `canonical.json`); that shape ships in the next cut-release. Pin a release tag whose `manifest.schemaVersion` your runner supports.
+
 ## Case shape (`schemaVersion` 3)
 
 Each element of `tests.json` is:
@@ -67,14 +69,16 @@ When syncing a new pin, read `manifest.meaningChanges`. If it is `true`, stop an
 ## Integrate in CI (sketch)
 
 ```bash
-VER=v1.4.1   # bump when you want new pins (v1.4.1 is the first tag with manifest.json)
+VER=v1.5.0   # bump when you want new pins (v1.4.1 is the first tag with manifest.json)
 BASE=https://raw.githubusercontent.com/mecp-org/MECP/${VER}/freetext
 curl -fsSL "$BASE/manifest.json" -o manifest.json
 curl -fsSL "$BASE/tests.json" -o tests.json
+# schemaVersion 2 releases also ship canonical.json; schemaVersion 3 puts canonical on each case.
 # optional: curl -fsSL "$BASE/patterns.json" -o patterns.json
 
 # Your runner: for each case, decode input with your engine and compare to expect;
-# if your engine encodes, encode message + expect and compare the result to canonical.
+# if your engine encodes, encode message + expect and compare the result to canonical
+# (schemaVersion 2: from canonical.json; schemaVersion 3: from each case's canonical field).
 # Fail the job on any mismatch. Refuse to run if schemaVersion is unsupported.
 ```
 
