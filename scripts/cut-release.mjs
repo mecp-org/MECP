@@ -40,8 +40,8 @@ function detectSchemaVersion(testsJson) {
   }
   const hasTitle = tests.some((t) => typeof t.title === 'string');
   const hasConvention = tests.some((t) => typeof t.convention === 'string');
-  if (hasTitle && !hasConvention) return 2;
   if (hasConvention) return 1;
+  if (hasTitle) return tests.some((t) => 'canonical' in t) ? 3 : 2;
   throw new Error('freetext/tests.json cases have neither title nor convention');
 }
 
@@ -160,7 +160,6 @@ function stampManifest(ver, schemaVersion, meaningChanges) {
     meaningChanges: Boolean(meaningChanges),
     generatedAt: new Date().toISOString(),
     tests: 'tests.json',
-    canonical: 'canonical.json',
     patterns: 'patterns.json',
     schema: 'schema.json',
     languages: 'languages/',
@@ -175,7 +174,7 @@ function buildZip(ver) {
   if (existsSync(zipPath)) {
     // overwrite on re-run
   }
-  const files = ['manifest.json', 'README.md', 'tests.json', 'canonical.json', 'patterns.json', 'schema.json'];
+  const files = ['manifest.json', 'README.md', 'tests.json', 'patterns.json', 'schema.json'];
   for (const f of files) {
     if (!existsSync(join(ROOT, 'freetext', f))) {
       throw new Error(`missing freetext/${f}`);

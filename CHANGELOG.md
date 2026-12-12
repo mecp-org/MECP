@@ -5,6 +5,9 @@ All notable changes to MECP will be documented in this file.
 ## [Unreleased]
 
 ### Infrastructure
+- **`schemaVersion` 3:** `freetext/canonical.json` is merged into `freetext/tests.json`; each case now has `title`, `input`, `expect`, `message` and `canonical` ([#74](https://github.com/mecp-org/MECP/issues/74))
+- `message` holds each case's severity, codes and §6.6 remaining freetext, and `message` + `expect` encodes to `canonical` ([#57](https://github.com/mecp-org/MECP/issues/57))
+- **Breaking for existing conformance runners:** `canonical.json` is no longer published, in the repo, the conformance zip or `manifest.json`. Read `canonical` from each `tests.json` case instead of fetching `canonical.json`, and refuse `schemaVersion` 3 until your runner handles it; a runner validating against the `schemaVersion` 2 schema rejects the new field. `schema.json` drops `$defs/canonicalFile` and its `$id` (it pointed at `main`, and nothing resolved it); the root schema validates the whole case
 - `cut-release` lands the release commit through a PR (ruleset requires `validate` on `main`; Actions cannot push the commit directly), then tags and publishes the GitHub Release
 
 ---

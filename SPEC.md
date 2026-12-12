@@ -242,7 +242,7 @@ Letter **`U`** is reserved for **Private Use** ([ADR 0006](docs/adr/0006-private
 
 ### 6.6 Canonical Form
 
-The canonical form of an MECP message is the single string that an encoder emits for the message's decoded content. An encoder that claims canonical output MUST emit exactly this string. Vectors are in [`freetext/canonical.json`](freetext/canonical.json).
+The canonical form of an MECP message is the single string that an encoder emits for the message's decoded content. An encoder that claims canonical output MUST emit exactly this string. Vectors are the `canonical` values in [`freetext/tests.json`](freetext/tests.json).
 
 To produce it, decode the message (§6.1), then emit:
 
