@@ -2,7 +2,7 @@
 
 Thank you for your interest in MECP. This project saves lives by enabling cross-language communication over mesh networks. Every contribution matters.
 
-This repository holds the **protocol**, **language packs**, and **web-ui** site/web-tool strings. Client implementations live in [mecp-org/mecp-app](https://github.com/mecp-org/mecp-app) and other projects listed in the README.
+This repository holds the **protocol**, **language packs**, and **web-ui** site/web-tool strings. Client implementations are listed under [Known implementations](README.md#known-implementations) in the README.
 
 ## How to Contribute
 
@@ -47,7 +47,7 @@ When proposing a change:
 1. Open an issue first (e.g. "Add …") — never silently edit normative text in a feature PR.
 2. Link the issue and the ADR that governs the decision.
 3. Include the before/after message strings that must keep working.
-4. Prefer citations of the form `MECP v{semver} §{section}` (e.g. `MECP v1.4.1 §6.1 rule 4`).
+4. Prefer citations of the form `MECP v{semver} §{section}` (e.g. `MECP v1.5.0 §6.1 rule 4`).
 
 ### Bug Reports
 
@@ -55,9 +55,9 @@ Use the "Bug Report" issue template. Include:
 - What you expected to happen
 - What actually happened
 - The exact MECP string that caused the issue (if applicable)
-- MECP version (e.g. `1.4.0` or tag `v1.4.0`)
+- MECP version (e.g. `1.5.0` or tag `v1.5.0`)
 
-For engine, web, or mobile app bugs, open the issue against [mecp-org/mecp-app](https://github.com/mecp-org/mecp-app).
+For bugs in a client implementation, open the issue against that project's repository (see [Known implementations](README.md#known-implementations)).
 
 ## Validation
 
@@ -67,7 +67,7 @@ Run the full suite before opening a PR (also runs on git pre-commit and in CI):
 npm run validate
 ```
 
-That runs language-pack checks, brief/spec invariants, freetext conformance, and markdownlint. CI also runs the same job on a weekly schedule (bitrot check for this repo only).
+That runs `validate-languages`, `validate-web-ui`, `check-code-meanings`, `validate-spec`, `test-freetext`, `lint:js` (oxlint), and `lint:md` (markdownlint). CI also runs the same job on a weekly schedule (bitrot check for this repo only).
 
 ### Freetext cases for external CI
 

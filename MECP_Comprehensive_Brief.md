@@ -2,7 +2,7 @@
 ## A Comprehensive Briefing Document
 
 **Version:** 1.5.0
-**Date:** November 2026
+**Date:** December 2026
 **Repository:** [github.com/mecp-org/MECP](https://github.com/mecp-org/MECP) (protocol, language packs, and web-ui strings)
 **Implementations:** see the [README](README.md#known-implementations)
 **License:** CC0 (protocol) | CC BY 4.0 (translations) | GPLv3 (implementations in mecp-app)
@@ -370,41 +370,35 @@ Each `languages/*.json` pack holds localised severity labels, all 12 category na
 
 ### 9.2 Implementations
 
-The [README](README.md#known-implementations) lists mecp-app and third-party clients and their per-form decode behaviour.
+The [README](README.md#known-implementations) lists mecp-app and third-party clients.
 
 ### 9.3 Project Infrastructure (this repository)
 
-`npm run validate` (language packs, web-ui strings, SPEC/brief invariants, freetext conformance, markdownlint) runs on pre-commit and in CI. See [CONTRIBUTING.md](CONTRIBUTING.md).
+`npm run validate` runs `validate-languages`, `validate-web-ui`, `check-code-meanings`, `validate-spec`, `test-freetext`, `lint:js` (oxlint), and `lint:md` (markdownlint) on pre-commit and in CI. See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ---
 
 ## 10. How the Mesh Community Can Use This
 
-### For Meshtastic Users
+### For Meshtastic and MeshCore Users
 
-**Right now, today:**
+MECP messages are plain text — they work on any Meshtastic or MeshCore channel, with any firmware version, on any hardware. The encoding is the protocol.
 
-1. Open the web tool from [mecp-org/mecp-app](https://github.com/mecp-org/mecp-app) (`web/index.html`) in your phone's browser.
-2. Compose an MECP message using the visual interface.
-3. Copy the resulting message string to your clipboard.
-4. Paste it into the Meshtastic app as a text message and send.
-5. Any recipient can paste the received message back into the MECP web tool to decode it in their own language.
+1. Use a client from [Known implementations](README.md#known-implementations) to compose a message (or type a wire string by hand from [`SPEC.md`](SPEC.md)).
+2. Send the resulting wire string as ordinary text on the mesh.
+3. Recipients decode with their own client, or by looking codes up in a language pack from this repository.
 
-This workflow requires no new hardware, no firmware changes, and no special configuration. MECP messages are plain text -- they work on any Meshtastic channel, with any firmware version, on any hardware. The encoding is the protocol.
-
-**When the mobile app is ready:**
-
-The React Native app will integrate directly with the Meshtastic Android app via AIDL, providing a seamless compose → send → receive → decode experience without clipboard workarounds.
+This workflow requires no new hardware, no firmware changes, and no special configuration.
 
 ### For Firmware Developers
 
-Implementations include [mecp-org/mecp-app](https://github.com/mecp-org/mecp-app). You can:
+You can:
 
-- Import `@mecp/engine` from that repository into any JavaScript/TypeScript project
-- Use the Python / Arduino / shell examples there
-- Implement your own encoder/decoder in any language using [`SPEC.md`](SPEC.md) (CC0, public domain -- no permission needed)
+- Implement your own encoder/decoder in any language using [`SPEC.md`](SPEC.md) (CC0, public domain — no permission needed)
+- Pin the freetext conformance suite from a release tag (see [`freetext/README.md`](freetext/README.md))
+- Use this repository's reference harness (`npm run test-freetext`) to probe decode behaviour
 
-The protocol is intentionally simple to implement. The decoder is roughly 80 lines of code. The encoder is similarly compact. Any developer who can parse a comma-separated string can implement MECP.
+The protocol is intentionally simple to reimplement from [`SPEC.md`](SPEC.md). Prefer a maintained client from [Known implementations](README.md#known-implementations), or the reference harness here, over inventing an untested one-off parser.
 
 ### For Translation Contributors
 
@@ -420,12 +414,13 @@ The 120-code table covers the scenarios most commonly encountered in disaster re
 
 ## 11. What Comes Next
 
-The project roadmap includes:
+For this protocol repository:
 
-- **Mobile app completion:** Finalising the Meshtastic Bluetooth integration, iOS support, and app store distribution
 - **Community feedback:** The code table (120 codes, 12 categories) is open for community review and proposals via GitHub issues
 - **Additional language support:** The template system makes adding new languages straightforward -- community contributions welcome
 - **Cross-platform adoption:** Encouraging other mesh networking platforms (Reticulum/Sideband, etc.) to support MECP message encoding/decoding
+
+Client roadmaps belong in each implementation's own repository (see [Known implementations](README.md#known-implementations)).
 
 ---
 
@@ -485,9 +480,9 @@ The project roadmap includes:
 
 ### MECP Project
 - Repository: [github.com/mecp-org/MECP](https://github.com/mecp-org/MECP)
-- Licence (code): [GPLv3](https://www.gnu.org/licenses/gpl-3.0.en.html)
 - Licence (protocol): [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
-- Licence (translations): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Licence (translations / `web-ui/`): [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)
+- Licence (mecp-app implementations): [GPLv3](https://www.gnu.org/licenses/gpl-3.0.en.html) — [mecp-org/mecp-app](https://github.com/mecp-org/mecp-app)
 
 ---
 
