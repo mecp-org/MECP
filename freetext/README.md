@@ -45,7 +45,7 @@ Each element of `tests.json` is:
 - `input` — full MECP wire string.
 - `expect` — the whole decode of `input`, keyed by convention (`appDesignator`, `gps`, `timestamp`, `language`, `callsign`, `reference`, `pax`, `duration`). An absent key or a `null` value means that convention does not decode, so compare every convention, not only the keys listed. `expect: null` means `input` is not an MECP message.
 - `message` — the rest of the decode of `input`: `severity` (integer), `codes` in message order, and `freetext`, the remaining freetext of [§6.6](../SPEC.md#66-canonical-form) rule 3 (`""` if none). `null` if `input` is not an MECP message.
-- `canonical` — the [§6.6](../SPEC.md#66-canonical-form) canonical form of `input`, or `null` if it is not an MECP message. An encoder given `message` and `expect` emits `canonical`.
+- `canonical` — the [§6.6](../SPEC.md#66-canonical-form) canonical form of `input`, or `null` if it is not an MECP message. An encoder given `message` and `expect` emits `canonical`. For GPS, that path formats `expect.gps` numbers per §6.6 (6 fractional digits, half away from zero); canonicalizing an `input` string still rounds the coordinates as written on the wire.
 
 Decoded values:
 
@@ -84,7 +84,7 @@ When MECP finds a new edge case it lands in a PR, ships in the next cut, and app
 
 This repo’s oracle is `npm run test-freetext` (`scripts/check-freetext.mjs`). It is the normative RE2-style reference, not a required client dependency.
 
-To see what the reference decoder makes of your own messages (for example, to compare it with your decoder on a bug's neighbours), pipe them to `--decode`, one per line. It prints one JSON line per message, `{"input": ..., "decoded": ...}`, with `decoded` in the same shape as a case's `expect` (`null` means not an MECP message), and does not run the suite:
+To see what the reference decoder makes of your own messages (for example, to compare it with your decoder on a bug's neighbours), pipe them to `--decode`, one per line. It prints one JSON line per message, `{"input": ..., "decoded": ..., "message": ...}`, with `decoded` in the same shape as a case's `expect` and `message` in the same shape as a case's `message` (`null` means not an MECP message), and does not run the suite:
 
 ```bash
 echo 'MECP/1/M01 4pax @1430' | node scripts/check-freetext.mjs --decode

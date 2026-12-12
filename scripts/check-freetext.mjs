@@ -375,7 +375,11 @@ function decodeEnvelope(input) {
   return { severity: Number(env.severity), codes: env.codes, freetext };
 }
 
-/** §6.6 GPS coordinate form. Intl formats decimal strings exactly; its default rounding is half away from zero. */
+/**
+ * §6.6 GPS coordinate form: 6 fractional digits, half away from zero (Intl default).
+ * Encode from expect numbers passes the number through; canonicalize-from-input passes the
+ * digit string as written (digits past a number's precision can change the rounding).
+ */
 const CANONICAL_COORDINATE = new Intl.NumberFormat('en-US', {
   minimumFractionDigits: 1,
   maximumFractionDigits: 6,
@@ -544,7 +548,7 @@ function runSuite() {
 
   if (errors.length) exitWithErrors(errors);
   console.log(
-    `freetext check passed (${tests.length} decode and canonical cases, patterns present in SPEC.md).`,
+    `freetext check passed (${tests.length} decode, message, and encode/canonical cases, patterns present in SPEC.md).`,
   );
 }
 
@@ -552,15 +556,18 @@ const USAGE = 'usage: node scripts/check-freetext.mjs [--decode < messages.txt]'
 
 /**
  * --decode: run the reference decoder on messages from stdin, one per line (blank lines
- * skipped), instead of the suite. Prints one JSON line per message, {"input": ..., "decoded": ...},
- * where decoded is every convention value decoded (as in tests.json expect), or null when it is
- * not an MECP message.
+ * skipped), instead of the suite. Prints one JSON line per message,
+ * {"input": ..., "decoded": ..., "message": ...}, where decoded is every convention value
+ * (as in tests.json expect) and message is severity, codes, and remaining freetext (as in
+ * tests.json message), or null when it is not an MECP message.
  */
 function runDecode() {
   const inputs = readFileSync(0, 'utf8')
     .split(/\r?\n/)
     .filter((line) => line.trim() !== '');
-  const lines = inputs.map((input) => JSON.stringify({ input, decoded: decodeMessage(input) }));
+  const lines = inputs.map((input) =>
+    JSON.stringify({ input, decoded: decodeMessage(input), message: decodeEnvelope(input) }),
+  );
   if (lines.length) process.stdout.write(lines.join('\n') + '\n');
 }
 
