@@ -160,8 +160,10 @@ jobs:
             exit 0
           fi
           if [[ ! -f "$ZIP" ]]; then
-            # Resume after a prior partial run: rebuild the zip from current tree.
-            node scripts/cut-release.mjs "$VERSION"
+            # Resume after a prior partial run: rebuild the zip from the tagged
+            # tree so the asset matches the tag (do not restamp main).
+            git checkout "v${VERSION}"
+            node scripts/cut-release.mjs "$VERSION" --zip-only
           fi
           gh release create "v${VERSION}" "$ZIP" \
             --title "v${VERSION}" \

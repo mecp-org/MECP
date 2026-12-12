@@ -44,8 +44,15 @@ function main() {
     '### 6.3 Example Messages',
     '### 6.4 The Encoder and Decoder',
     '### 6.5 Codes, Beacon, and Private Use',
+    '### 6.6 Canonical Form',
   ]) {
     if (!spec.includes(heading)) errors.push(`SPEC must include "${heading}"`);
+  }
+  if (!spec.includes('Each decoded convention value in the rule 5 decode order')) {
+    errors.push('SPEC §6.6 must require conventions in the rule 5 decode order');
+  }
+  if (!spec.includes('freetext/tests.json')) {
+    errors.push('SPEC §6.6 must point at freetext/tests.json for canonical vectors');
   }
 
   for (const heading of ['## Appendix A. SI Units', '### 5.3 Lineage: GMDSS']) {

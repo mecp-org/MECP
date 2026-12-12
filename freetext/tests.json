@@ -189,6 +189,41 @@
     "canonical": "MECP/1/S01 4pax\u000bwater"
   },
   {
+    "title": "Pax: U+FEFF is not a boundary and must not invent a person count on re-encode",
+    "input": "MECP/1/S01 4\uFEFFpax",
+    "expect": { "pax": null },
+    "message": { "severity": 1, "codes": ["S01"], "freetext": "4\uFEFFpax" },
+    "canonical": "MECP/1/S01 4\uFEFFpax"
+  },
+  {
+    "title": "Pax: U+FEFF after the unit is not a boundary (must not invent pax on re-encode)",
+    "input": "MECP/1/S01 4pax\uFEFFwater",
+    "expect": { "pax": null },
+    "message": { "severity": 1, "codes": ["S01"], "freetext": "4pax\uFEFFwater" },
+    "canonical": "MECP/1/S01 4pax\uFEFFwater"
+  },
+  {
+    "title": "Callsign: trailing U+FEFF is not a boundary",
+    "input": "MECP/3/L20 ~ABC\uFEFF",
+    "expect": { "callsign": null },
+    "message": { "severity": 3, "codes": ["L20"], "freetext": "~ABC\uFEFF" },
+    "canonical": "MECP/3/L20 ~ABC\uFEFF"
+  },
+  {
+    "title": "Reference: U+FEFF is not a boundary and must not invent a reference on re-encode",
+    "input": "MECP/2/C08 #hut\uFEFFok",
+    "expect": { "reference": null },
+    "message": { "severity": 2, "codes": ["C08"], "freetext": "#hut\uFEFFok" },
+    "canonical": "MECP/2/C08 #hut\uFEFFok"
+  },
+  {
+    "title": "GPS: U+FEFF after the comma is not a space separator",
+    "input": "MECP/0/M04 48.1,\uFEFF2.3",
+    "expect": { "gps": null },
+    "message": { "severity": 0, "codes": ["M04"], "freetext": "48.1,\uFEFF2.3" },
+    "canonical": "MECP/0/M04 48.1,\uFEFF2.3"
+  },
+  {
     "title": "Pax: the first value wins",
     "input": "MECP/1/S01 2pax 5pax",
     "expect": { "pax": 2 },
@@ -397,6 +432,41 @@
     "expect": { "gps": null },
     "message": { "severity": 0, "codes": ["M01"], "freetext": "x48.65,20.13" },
     "canonical": "MECP/0/M01 x48.65,20.13"
+  },
+  {
+    "title": "GPS: more than six fractional digits round half away from zero (§6.1 example)",
+    "input": "MECP/0/M04 48.85661234,2.35221234",
+    "expect": { "gps": { "lat": 48.85661234, "lon": 2.35221234 } },
+    "message": { "severity": 0, "codes": ["M04"], "freetext": "" },
+    "canonical": "MECP/0/M04 48.856612,2.352212"
+  },
+  {
+    "title": "GPS: tie at the seventh digit rounds half away from zero",
+    "input": "MECP/0/M04 48.8566125,2.3522125",
+    "expect": { "gps": { "lat": 48.8566125, "lon": 2.3522125 } },
+    "message": { "severity": 0, "codes": ["M04"], "freetext": "" },
+    "canonical": "MECP/0/M04 48.856613,2.352213"
+  },
+  {
+    "title": "GPS: half away from zero keeps the minus when the rounded value is non-zero",
+    "input": "MECP/0/M04 -0.0000005,1.0",
+    "expect": { "gps": { "lat": -0.0000005, "lon": 1.0 } },
+    "message": { "severity": 0, "codes": ["M04"], "freetext": "" },
+    "canonical": "MECP/0/M04 -0.000001,1.0"
+  },
+  {
+    "title": "GPS: a value that rounds to zero drops the minus",
+    "input": "MECP/0/M04 -0.0000004,1.0",
+    "expect": { "gps": { "lat": -0.0000004, "lon": 1.0 } },
+    "message": { "severity": 0, "codes": ["M04"], "freetext": "" },
+    "canonical": "MECP/0/M04 0.0,1.0"
+  },
+  {
+    "title": "GPS: round from the capture digit string, not the IEEE double",
+    "input": "MECP/0/M04 48.856612499999999999,1.0",
+    "expect": { "gps": { "lat": 48.856612499999999999, "lon": 1.0 } },
+    "message": { "severity": 0, "codes": ["M04"], "freetext": "" },
+    "canonical": "MECP/0/M04 48.856612,1.0"
   },
   {
     "title": "Callsign: a prefix separated by a slash is kept",

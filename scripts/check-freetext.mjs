@@ -11,7 +11,8 @@
  *   not an MECP message
  * - Checks each case's message (severity, codes, remaining freetext) against the decode of input
  * - Encodes each case's message and expect in §6.6 canonical form and checks it matches canonical;
- *   checks canonical decodes to the same values as the input and re-encodes to itself
+ *   checks canonical decodes to the same values as the input (GPS may lawfully round per §6.6) and
+ *   re-encodes to itself; asserts decodeOrder matches §6.1 rule 5 text
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -319,6 +320,93 @@ function assertPatternsInSpec() {
   return missing;
 }
 
+/** §6.1 rule 5 label → patterns.decodeOrder key. */
+const DECODE_ORDER_SPEC_LABELS = {
+  'app designator': 'appDesignator',
+  'GPS coordinates': 'gps',
+  timestamp: 'timestamp',
+  'language hint': 'language',
+  callsign: 'callsign',
+  reference: 'reference',
+  'person count': 'pax',
+  duration: 'duration',
+};
+
+/**
+ * Fail closed if patterns.decodeOrder drifts from the §6.1 rule 5 sentence.
+ * Only the clause between the colon and the first period is the order list.
+ */
+function assertDecodeOrderInSpec() {
+  const errors = [];
+  const rule = SPEC.split('\n').find((line) => line.startsWith('5. Decoders apply conventions in this order:'));
+  if (!rule) {
+    errors.push('SPEC.md is missing §6.1 rule 5 decode-order sentence');
+    return errors;
+  }
+  const afterColon = rule.slice(rule.indexOf(':') + 1);
+  const clause = afterColon.slice(0, afterColon.indexOf('.'));
+  if (!clause || afterColon.indexOf('.') < 0) {
+    errors.push('§6.1 rule 5 decode-order sentence has no period-terminated order clause');
+    return errors;
+  }
+  const labels = clause.split(',').map((s) => s.trim()).filter(Boolean);
+  const mapped = [];
+  for (const label of labels) {
+    const key = DECODE_ORDER_SPEC_LABELS[label];
+    if (!key) {
+      errors.push(`§6.1 rule 5 unknown decode-order label: ${JSON.stringify(label)}`);
+      continue;
+    }
+    mapped.push(key);
+  }
+  if (errors.length) return errors;
+  if (mapped.length !== DECODE_ORDER.length || mapped.some((k, i) => k !== DECODE_ORDER[i])) {
+    errors.push(
+      `patterns.decodeOrder ${JSON.stringify(DECODE_ORDER)} !== SPEC §6.1 rule 5 ${JSON.stringify(mapped)}`,
+    );
+  }
+  return errors;
+}
+
+/**
+ * Non-GPS conventions must match; GPS on the canonical string must equal §6.6 rounding
+ * of the input captures (lossy six-digit half-away-from-zero is lawful).
+ */
+function sameDecodeAllowingGpsRounding(input, canonicalStr) {
+  const fromInput = decodeMessage(input);
+  const fromCanon = decodeMessage(canonicalStr);
+  if (fromInput === null || fromCanon === null) return fromInput === fromCanon;
+
+  const inputRest = { ...fromInput };
+  const canonRest = { ...fromCanon };
+  delete inputRest.gps;
+  delete canonRest.gps;
+  if (!deepEqual(inputRest, canonRest)) return false;
+  if (!fromInput.gps && !fromCanon.gps) return true;
+  if (!fromInput.gps || !fromCanon.gps) return false;
+
+  const decoded = decodeClaims(input);
+  const gps = decoded.claims.find((c) => c.name === 'gps');
+  if (!gps) return false;
+  const m = decoded.env.freetext.slice(gps.lo, gps.hi).match(new RegExp(`^(?:${patterns.gps.decode})`));
+  if (!m) return false;
+  const rounded = {
+    lat: Number(CANONICAL_COORDINATE.format(m[1])),
+    lon: Number(CANONICAL_COORDINATE.format(m[2])),
+  };
+  return deepEqual(fromCanon.gps, rounded);
+}
+
+/** GPS digit strings from the input claim, for §6.6 formatting (same as encodeCanonical). */
+function gpsCaptureStrings(input) {
+  const decoded = decodeClaims(input);
+  const gps = decoded?.claims.find((c) => c.name === 'gps');
+  if (!gps) return null;
+  const m = decoded.env.freetext.slice(gps.lo, gps.hi).match(new RegExp(`^(?:${patterns.gps.decode})`));
+  if (!m) return null;
+  return { lat: m[1], lon: m[2] };
+}
+
 /** JSON with object keys sorted, so key order does not affect comparison. */
 function canonical(v) {
   if (Array.isArray(v)) return `[${v.map(canonical).join(',')}]`;
@@ -357,8 +445,8 @@ function decodeMessage(input) {
   return Object.assign({}, ...decoded.claims.map((c) => c.value));
 }
 
-/** §6.6 rule 3: whitespace that collapses to one space in the remaining freetext. */
-const CANONICAL_SPACE_RUN = /[\t \u00A0\u1680\u2000-\u200A\u202F\u205F\u3000\uFEFF]+/g;
+/** §6.6 rule 3: whitespace that collapses to one space in the remaining freetext (U+FEFF is not collapsed). */
+const CANONICAL_SPACE_RUN = /[\t \u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]+/g;
 
 /** Severity, codes in message order, and the §6.6 rule 3 remaining freetext; null if it is not an MECP message. */
 function decodeEnvelope(input) {
@@ -489,6 +577,9 @@ function runSuite() {
   for (const m of assertPatternsInSpec()) {
     errors.push(`pattern not found verbatim in SPEC.md: ${m}`);
   }
+  for (const m of assertDecodeOrderInSpec()) {
+    errors.push(m);
+  }
 
   for (const name of DECODE_ORDER) {
     if (!patterns[name] || typeof patterns[name] !== 'object' || Array.isArray(patterns[name])) {
@@ -531,13 +622,18 @@ function runSuite() {
       errors.push(`${label}: expected canonical ${JSON.stringify(t.canonical)}, got ${JSON.stringify(got)}`);
     }
     if (t.message && t.expect) {
-      const encoded = encodeMessage(t.message, t.expect);
+      const conventions = Object.fromEntries(Object.entries(t.expect).filter(([, v]) => v !== null));
+      // §6.6 GPS rounds from the capture text; use those digit strings so lawful
+      // >6-digit inputs still encode to canonical (IEEE expect numbers can disagree).
+      const gpsDigits = gpsCaptureStrings(t.input);
+      if (gpsDigits && conventions.gps) conventions.gps = gpsDigits;
+      const encoded = encodeMessage(t.message, conventions);
       if (encoded !== t.canonical) {
         errors.push(`${label}: message and expect encode to ${JSON.stringify(encoded)}, expected canonical ${JSON.stringify(t.canonical)}`);
       }
     }
     if (t.canonical === null) continue;
-    if (!deepEqual(decodeMessage(t.canonical), decodeMessage(t.input))) {
+    if (!sameDecodeAllowingGpsRounding(t.input, t.canonical)) {
       errors.push(`${label}: canonical ${JSON.stringify(t.canonical)} decodes differently from the input`);
     }
     const again = encodeCanonical(t.canonical);

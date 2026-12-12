@@ -1,6 +1,7 @@
 /**
  * Released codes keep their meaning: compared with the latest v* release tag, no language
  * pack drops a code and no en.json code text changes. Codes added since that tag may still change.
+ * A pack that was released and is now missing from disk also fails (fail closed).
  * Without a reachable release tag it is skipped locally, so a tagless clone can still commit
  * through the pre-commit hook, but fails in CI (which checks out with fetch-depth: 0).
  */
@@ -10,6 +11,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const TEMPLATE = '_template.json';
 
 function git(...args) {
   return execFileSync('git', args, { cwd: ROOT, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
@@ -35,21 +37,30 @@ const currentCodes = (name) => JSON.parse(readFileSync(join(ROOT, 'languages', n
 const errors = [];
 const releasedPacks = git('ls-tree', '--name-only', `${releaseTag}:languages`)
   .split('\n')
-  .filter((name) => name.endsWith('.json') && existsSync(join(ROOT, 'languages', name)));
+  .filter((name) => name.endsWith('.json') && name !== TEMPLATE);
+
 for (const name of releasedPacks) {
+  if (!existsSync(join(ROOT, 'languages', name))) {
+    errors.push(`languages/${name}: was released in ${releaseTag} and the pack file is missing`);
+    continue;
+  }
   const current = currentCodes(name);
   for (const code of Object.keys(releasedCodes(name))) {
     if (!(code in current)) errors.push(`languages/${name}: ${code} was released in ${releaseTag} and is missing`);
   }
 }
 
-const releasedEnglish = releasedCodes('en.json');
-const currentEnglish = currentCodes('en.json');
-for (const [code, text] of Object.entries(releasedEnglish)) {
-  if (code in currentEnglish && currentEnglish[code] !== text) {
-    errors.push(
-      `languages/en.json: ${code} was released in ${releaseTag} as ${JSON.stringify(text)}, now ${JSON.stringify(currentEnglish[code])}`,
-    );
+let releasedCodeCount = 0;
+if (existsSync(join(ROOT, 'languages', 'en.json'))) {
+  const releasedEnglish = releasedCodes('en.json');
+  releasedCodeCount = Object.keys(releasedEnglish).length;
+  const currentEnglish = currentCodes('en.json');
+  for (const [code, text] of Object.entries(releasedEnglish)) {
+    if (code in currentEnglish && currentEnglish[code] !== text) {
+      errors.push(
+        `languages/en.json: ${code} was released in ${releaseTag} as ${JSON.stringify(text)}, now ${JSON.stringify(currentEnglish[code])}`,
+      );
+    }
   }
 }
 
@@ -57,4 +68,4 @@ if (errors.length) {
   console.error(`code meaning check failed (${errors.length}):\n` + errors.map((e) => `  - ${e}`).join('\n'));
   process.exit(1);
 }
-console.log(`code meaning check passed (${Object.keys(releasedEnglish).length} codes released in ${releaseTag} unchanged).`);
+console.log(`code meaning check passed (${releasedCodeCount} codes released in ${releaseTag} unchanged).`);

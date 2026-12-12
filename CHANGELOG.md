@@ -4,11 +4,18 @@ All notable changes to MECP will be documented in this file.
 
 ## [Unreleased]
 
+### Protocol
+- **Meaning change:** §6.6 no longer collapses U+FEFF to a space in the remaining freetext (it is not a rule 4 boundary). Re-encoding MUST NOT invent person count, GPS, callsign, or reference from an embedded BOM ([#95](https://github.com/mecp-org/MECP/issues/95))
+
 ### Infrastructure
 - **`schemaVersion` 3:** `freetext/canonical.json` is merged into `freetext/tests.json`; each case now has `title`, `input`, `expect`, `message` and `canonical` ([#74](https://github.com/mecp-org/MECP/issues/74))
 - `message` holds each case's severity, codes and §6.6 remaining freetext, and `message` + `expect` encodes to `canonical` ([#57](https://github.com/mecp-org/MECP/issues/57))
 - **Breaking for existing conformance runners:** `canonical.json` is no longer published, in the repo, the conformance zip or `manifest.json`. Read `canonical` from each `tests.json` case instead of fetching `canonical.json`, and refuse `schemaVersion` 3 until your runner handles it; a runner validating against the `schemaVersion` 2 schema rejects the new field. `schema.json` drops `$defs/canonicalFile` and its `$id` (it pointed at `main`, and nothing resolved it); the root schema validates the whole case
 - `cut-release` lands the release commit through a PR (ruleset requires `validate` on `main`; Actions cannot push the commit directly), then tags and publishes the GitHub Release
+- `cut-release` deletes then recreates the conformance zip (no stale members on re-run); resume keeps `generatedAt` and rebuilds the zip from the tag with `--zip-only` ([#95](https://github.com/mecp-org/MECP/issues/95))
+- `cut-release` meaning-change detection only matches list bullets `- **Meaning change:**` / `- **Meaning change to a field already in use:**` (mid-line mentions do not count) ([#95](https://github.com/mecp-org/MECP/issues/95))
+- `check-freetext` allows lawful §6.6 GPS rounding on round-trip; adds >6-digit / tie / sign-drop vectors; asserts `decodeOrder` against §6.1 rule 5 ([#95](https://github.com/mecp-org/MECP/issues/95))
+- Validators fail closed: missing released language packs, missing `manifest.languagePacks`, web-ui↔languages stem drift, SPEC §6.6 presence ([#95](https://github.com/mecp-org/MECP/issues/95))
 
 ---
 

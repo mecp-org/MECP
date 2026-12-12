@@ -2,12 +2,13 @@
  * Validate web-ui/*.json (site + web-tool strings) against web-ui/en.json.
  * Language packs keep only codebook UI (unknown_code); everything else lives here.
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const WEB_UI_DIR = join(ROOT, 'web-ui');
+const LANGUAGES_DIR = join(ROOT, 'languages');
 const REFERENCE = 'en.json';
 const TEMPLATE = '_template.json';
 
@@ -28,12 +29,37 @@ function diffKeys(expected, actual) {
   };
 }
 
-function validateFile(filename, data, reference, { allowTodoPlaceholders }) {
+function validateFile(filename, data, reference, { allowTodoPlaceholders, requireFilenameMatch }) {
   const errors = [];
   const prefix = `web-ui/${filename}`;
   if (!isObject(data)) return [`${prefix}: root must be a JSON object`];
-  if (typeof data.language !== 'string' || !data.language) {
+  if (typeof data.language !== 'string' || !data.language.trim()) {
     errors.push(`${prefix}: language must be a non-empty string`);
+  } else if (requireFilenameMatch) {
+    const stem = filename.replace(/\.json$/, '');
+    if (data.language !== stem) {
+      errors.push(
+        `${prefix}: language field "${data.language}" must match filename stem "${stem}"`,
+      );
+    }
+  }
+  if (requireFilenameMatch) {
+    const packPath = join(LANGUAGES_DIR, filename);
+    if (!existsSync(packPath)) {
+      errors.push(`${prefix}: missing matching languages/${filename}`);
+    } else {
+      try {
+        const pack = JSON.parse(readFileSync(packPath, 'utf8'));
+        const stem = filename.replace(/\.json$/, '');
+        if (typeof pack.language === 'string' && pack.language !== stem) {
+          errors.push(
+            `${prefix}: languages/${filename} language field "${pack.language}" must match stem "${stem}"`,
+          );
+        }
+      } catch (err) {
+        errors.push(`${prefix}: languages/${filename}: ${err.message}`);
+      }
+    }
   }
   if (!isObject(data.ui)) {
     errors.push(`${prefix}: ui must be an object`);
@@ -74,13 +100,18 @@ function main() {
   const reference = loadJson(REFERENCE);
   const errors = [];
   errors.push(
-    ...validateFile(REFERENCE, reference, reference, { allowTodoPlaceholders: false }),
+    ...validateFile(REFERENCE, reference, reference, {
+      allowTodoPlaceholders: false,
+      requireFilenameMatch: true,
+    }),
   );
   for (const filename of files) {
     if (filename === REFERENCE) continue;
+    const isTemplate = filename === TEMPLATE;
     errors.push(
       ...validateFile(filename, loadJson(filename), reference, {
-        allowTodoPlaceholders: filename === TEMPLATE,
+        allowTodoPlaceholders: isTemplate,
+        requireFilenameMatch: !isTemplate,
       }),
     );
   }
