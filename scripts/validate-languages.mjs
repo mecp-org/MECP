@@ -1,13 +1,14 @@
 /**
  * Validate language JSON files against the English reference schema.
  */
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { languagePackHashes } from './language-pack-hashes.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const LANGUAGES_DIR = join(ROOT, 'languages');
+const WEB_UI_DIR = join(ROOT, 'web-ui');
 const REFERENCE = 'en.json';
 const TEMPLATE = '_template.json';
 
@@ -222,26 +223,37 @@ function main() {
         allowTodoPlaceholders: isTemplate,
       }),
     );
+    if (!isTemplate && !existsSync(join(WEB_UI_DIR, filename))) {
+      allErrors.push(`languages/${filename}: missing matching web-ui/${filename}`);
+    }
+  }
+  if (!existsSync(join(WEB_UI_DIR, REFERENCE))) {
+    allErrors.push(`languages/${REFERENCE}: missing matching web-ui/${REFERENCE}`);
   }
 
   const manifestPath = join(ROOT, 'freetext/manifest.json');
   try {
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8'));
-    if (manifest.languagePacks && typeof manifest.languagePacks === 'object') {
+    const packs = manifest.languagePacks;
+    if (!isObject(packs)) {
+      allErrors.push(
+        'freetext/manifest.json: languagePacks must be an object of pack filename → SHA-256 hex',
+      );
+    } else {
       const current = languagePackHashes();
-      const expectedNames = Object.keys(manifest.languagePacks).sort();
+      const expectedNames = Object.keys(packs).sort();
       const currentNames = Object.keys(current).sort();
       if (expectedNames.join('\0') !== currentNames.join('\0')) {
         allErrors.push(
           `freetext/manifest.json languagePacks keys ${JSON.stringify(expectedNames)} !== ${JSON.stringify(currentNames)} (refresh hashes)`,
         );
-      } else {
-        for (const name of expectedNames) {
-          if (manifest.languagePacks[name] !== current[name]) {
-            allErrors.push(
-              `freetext/manifest.json languagePacks[${name}] is stale (got ${current[name]}, refresh hashes)`,
-            );
-          }
+      }
+      for (const name of expectedNames) {
+        if (!(name in current)) continue;
+        if (packs[name] !== current[name]) {
+          allErrors.push(
+            `freetext/manifest.json languagePacks[${name}] is stale (got ${current[name]}, refresh hashes)`,
+          );
         }
       }
     }

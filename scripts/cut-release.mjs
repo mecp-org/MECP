@@ -3,15 +3,20 @@
  * conformance zip. Intended for .github/workflows/cut-release.yml; does not
  * commit, tag, or create the GitHub Release (the workflow does that).
  *
- * Usage: node scripts/cut-release.mjs <semver>
+ * Usage: node scripts/cut-release.mjs <semver> [--zip-only]
+ *
+ * `--zip-only` rebuilds the conformance zip from the current tree without
+ * bumping versions, folding the changelog, or restamping the manifest (resume
+ * after a partial cut when the tag already exists).
  *
  * If Unreleased (or an already-folded section for this version) contains
- * **Meaning change:** entries, patch-only bumps are refused — cut a minor or
- * major so protocolVersion signals the decode change. The stamped manifest
- * sets meaningChanges so implementer sync scripts can stop on those releases.
+ * **Meaning change:** (or **Meaning change to a field already in use:**) list
+ * bullets, patch-only bumps are refused — cut a minor or major so
+ * protocolVersion signals the decode change. The stamped manifest sets
+ * meaningChanges so implementer sync scripts can stop on those releases.
  */
 import { execFileSync } from 'node:child_process';
-import { readFileSync, writeFileSync, existsSync } from 'node:fs';
+import { readFileSync, writeFileSync, existsSync, unlinkSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { languagePackHashes, languagePackPaths } from './language-pack-hashes.mjs';
@@ -19,9 +24,11 @@ import { languagePackHashes, languagePackPaths } from './language-pack-hashes.mj
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SEMVER = /^([0-9]+)\.([0-9]+)\.([0-9]+)(?:-[0-9A-Za-z.-]+)?$/;
 
-const version = process.argv[2];
-if (!version || !SEMVER.test(version)) {
-  console.error('Usage: node scripts/cut-release.mjs <semver>');
+const args = process.argv.slice(2);
+const zipOnly = args.includes('--zip-only');
+const version = args.find((a) => a !== '--zip-only');
+if (!version || !SEMVER.test(version) || args.some((a) => a !== version && a !== '--zip-only')) {
+  console.error('Usage: node scripts/cut-release.mjs <semver> [--zip-only]');
   process.exit(1);
 }
 
@@ -72,9 +79,13 @@ function bumpBrief(ver) {
   bumpVersionLine('SPEC.md', ver, 'SPEC.md');
 }
 
-/** True when release notes include a decode/protocol meaning change. */
+/**
+ * True when release notes include a decode/protocol meaning-change list bullet
+ * (`- **Meaning change:**` or `- **Meaning change to a field already in use:**`).
+ * Mid-line mentions (e.g. docs quoting the marker) do not count.
+ */
 function changelogHasMeaningChanges(body) {
-  return /\*\*Meaning change:\*\*/.test(body);
+  return /^[ \t]*-[ \t]+\*\*Meaning change(?: to a field already in use)?:\*\*/m.test(body);
 }
 
 function parseSemver(ver) {
@@ -154,11 +165,24 @@ function foldChangelog(ver) {
 function stampManifest(ver, schemaVersion, meaningChanges) {
   const rel = 'freetext/manifest.json';
   const packs = languagePackHashes();
+  let generatedAt = new Date().toISOString();
+  // Resume: keep the stamped timestamp so a re-run does not diverge the Release
+  // zip from the tagged commit's manifest.
+  if (existsSync(join(ROOT, rel))) {
+    try {
+      const prev = JSON.parse(read(rel));
+      if (prev.protocolVersion === ver && typeof prev.generatedAt === 'string' && prev.generatedAt) {
+        generatedAt = prev.generatedAt;
+      }
+    } catch {
+      // rewrite from scratch if the existing file is unreadable
+    }
+  }
   const manifest = {
     protocolVersion: ver,
     schemaVersion,
     meaningChanges: Boolean(meaningChanges),
-    generatedAt: new Date().toISOString(),
+    generatedAt,
     tests: 'tests.json',
     patterns: 'patterns.json',
     schema: 'schema.json',
@@ -171,9 +195,9 @@ function stampManifest(ver, schemaVersion, meaningChanges) {
 function buildZip(ver) {
   const zipName = `freetext-conformance-v${ver}.zip`;
   const zipPath = join(ROOT, zipName);
-  if (existsSync(zipPath)) {
-    // overwrite on re-run
-  }
+  // Replace the archive on re-run. Info-ZIP updates in place without -FS, so
+  // removed members (dropped packs / suite files) would otherwise linger.
+  if (existsSync(zipPath)) unlinkSync(zipPath);
   const files = ['manifest.json', 'README.md', 'tests.json', 'patterns.json', 'schema.json'];
   for (const f of files) {
     if (!existsSync(join(ROOT, 'freetext', f))) {
@@ -192,6 +216,14 @@ function buildZip(ver) {
     stdio: 'inherit',
   });
   return zipName;
+}
+
+if (zipOnly) {
+  // Rebuild notes from the folded section (not committed) for gh release --notes-file.
+  write('.release-notes.md', `${releaseNotesBody(version)}\n`);
+  const zipName = buildZip(version);
+  console.log(JSON.stringify({ version, tag: `v${version}`, zip: zipName, zipOnly: true }, null, 2));
+  process.exit(0);
 }
 
 const schemaVersion = detectSchemaVersion(read('freetext/tests.json'));
