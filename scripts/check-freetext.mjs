@@ -25,7 +25,6 @@ const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SPEC = readFileSync(join(ROOT, 'SPEC.md'), 'utf8');
 const patterns = JSON.parse(readFileSync(join(ROOT, 'freetext/patterns.json'), 'utf8'));
 const tests = JSON.parse(readFileSync(join(ROOT, 'freetext/tests.json'), 'utf8'));
-const manifest = JSON.parse(readFileSync(join(ROOT, 'freetext/manifest.json'), 'utf8'));
 const suiteSchema = JSON.parse(readFileSync(join(ROOT, 'freetext/schema.json'), 'utf8'));
 
 /** §6.1 rule 5 decode order — machine-readable in patterns.json (claimed tokens; later overlaps fail). */
@@ -577,6 +576,7 @@ function runSuite() {
   if (fieldErrors.length) exitWithErrors(fieldErrors);
 
   const errors = [];
+  const manifest = JSON.parse(readFileSync(join(ROOT, 'freetext/manifest.json'), 'utf8'));
   const schemaVersion = detectSchemaVersion(tests);
   if (manifest.schemaVersion !== schemaVersion) {
     errors.push(`freetext/manifest.json schemaVersion is ${manifest.schemaVersion}, but tests.json cases are schemaVersion ${schemaVersion}`);
