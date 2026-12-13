@@ -19,6 +19,7 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync, unlinkSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { detectSchemaVersion } from './detect-schema-version.mjs';
 import { languagePackHashes, languagePackPaths } from './language-pack-hashes.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -38,18 +39,6 @@ function read(rel) {
 
 function write(rel, text) {
   writeFileSync(join(ROOT, rel), text);
-}
-
-function detectSchemaVersion(testsJson) {
-  const tests = JSON.parse(testsJson);
-  if (!Array.isArray(tests) || tests.length === 0) {
-    throw new Error('freetext/tests.json is empty or not an array');
-  }
-  const hasTitle = tests.some((t) => typeof t.title === 'string');
-  const hasConvention = tests.some((t) => typeof t.convention === 'string');
-  if (hasConvention) return 1;
-  if (hasTitle) return tests.some((t) => 'canonical' in t) ? 3 : 2;
-  throw new Error('freetext/tests.json cases have neither title nor convention');
 }
 
 function bumpPackageJson(ver) {
@@ -226,7 +215,7 @@ if (zipOnly) {
   process.exit(0);
 }
 
-const schemaVersion = detectSchemaVersion(read('freetext/tests.json'));
+const schemaVersion = detectSchemaVersion(JSON.parse(read('freetext/tests.json')));
 const previousVersion = JSON.parse(read('package.json')).version;
 const meaningChanges = changelogHasMeaningChanges(releaseNotesBody(version));
 assertSemverFitsMeaningChanges(previousVersion, version, meaningChanges);
