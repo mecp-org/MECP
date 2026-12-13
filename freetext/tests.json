@@ -273,6 +273,27 @@
     "canonical": "MECP/0/M01 47.3769,8.5417 pax"
   },
   {
+    "title": "Claim order: a comma after a claimed timestamp is not a decimal comma",
+    "input": "MECP/1/S01 @1430,4pax",
+    "expect": { "timestamp": "14:30", "pax": 4 },
+    "message": { "severity": 1, "codes": ["S01"], "freetext": "," },
+    "canonical": "MECP/1/S01 @1430 4pax ,"
+  },
+  {
+    "title": "Claim order: the minutes of a claimed timestamp are not the hour of a clock",
+    "input": "MECP/1/S01 @6:12:12pax",
+    "expect": { "timestamp": "06:12", "pax": 12 },
+    "message": { "severity": 1, "codes": ["S01"], "freetext": ":" },
+    "canonical": "MECP/1/S01 @0612 12pax :"
+  },
+  {
+    "title": "Claim order: a comma after a claimed timestamp does not hide a duration",
+    "input": "MECP/2/R03 @1430,45min",
+    "expect": { "timestamp": "14:30", "duration": 45 },
+    "message": { "severity": 2, "codes": ["R03"], "freetext": "," },
+    "canonical": "MECP/2/R03 @1430 45min ,"
+  },
+  {
     "title": "Pax: a decimal fraction is not a person count",
     "input": "MECP/1/S01 1.5 pax",
     "expect": { "pax": null },

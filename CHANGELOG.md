@@ -6,6 +6,7 @@ All notable changes to MECP will be documented in this file.
 
 ### Protocol
 - **Meaning change:** §6.6 no longer collapses U+FEFF to a space in the remaining freetext (it is not a rule 4 boundary). Re-encoding MUST NOT invent person count, GPS, callsign, or reference from an embedded BOM ([#95](https://github.com/mecp-org/MECP/issues/95))
+- **Meaning change:** the decimal and colon-clock checks on person count and duration ignore characters claimed by an earlier convention, so `@1430,4pax` is 4 people at 14:30
 
 ### Docs
 - Refresh living docs for currency: CODEOWNERS (`@rinchen`), citation examples at v1.5.0, freetext pin vs schemaVersion 3 on `main`, validate inventory, new-code template off assigned `M17`
