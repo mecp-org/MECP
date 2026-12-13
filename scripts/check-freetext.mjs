@@ -91,6 +91,8 @@ function firstValidMatch(pattern, freetext, validate, claimed) {
   // `d` gives capture indices so Additional Validation can inspect characters
   // before group 1 (e.g. R03 decimal-fraction rejection).
   const re = new RegExp(`(?:^|${B_CLASS})(?:${pattern})(?:${B_CLASS}|$)`, 'd');
+  // §6.1 rule 6: to Additional Validation, a claimed character is a space.
+  const unclaimed = freetext.split('').map((c, i) => (claimed.has(i) ? ' ' : c)).join('');
   let pos = 0;
   while (pos <= freetext.length) {
     const slice = freetext.slice(pos);
@@ -107,7 +109,7 @@ function firstValidMatch(pattern, freetext, validate, claimed) {
       pos = resume;
       continue;
     }
-    if (validate && !validate(m, { freetext, pos })) {
+    if (validate && !validate(m, { freetext: unclaimed, pos })) {
       pos = resume;
       continue;
     }
@@ -227,17 +229,17 @@ function decodeConvention(name, freetext, codes, claimed) {
       const m = firstValidMatch(
         pat,
         freetext,
-        (mm, ctx) => {
+        (mm, { freetext, pos }) => {
           const minutes = toMinutes(kind, mm);
           if (!(minutes >= limits.minMinutes)) return false;
-          const group1Start = ctx.pos + mm.indices[1][0];
+          const group1Start = pos + mm.indices[1][0];
           if (limits.rejectColonClockMinutes && isColonClockMinutes(freetext, group1Start, mm[1])) {
             return false;
           }
           if (kind === 'bare') {
             // Group 2 present (47.3769), or `.`/`,` used as B before more digits (1.5h).
             if (limits.bareRejectsGroup2 && mm[2] !== undefined) return false;
-            const group1End = ctx.pos + mm.indices[1][1];
+            const group1End = pos + mm.indices[1][1];
             const sep = freetext[group1End];
             const next = freetext[group1End + 1];
             if (
