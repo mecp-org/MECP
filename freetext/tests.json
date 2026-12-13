@@ -14,6 +14,20 @@
     "canonical": "MECP/3/L06 @9999"
   },
   {
+    "title": "Timestamp: an hour above 23 is not decoded",
+    "input": "MECP/3/L06 @2400",
+    "expect": { "timestamp": null },
+    "message": { "severity": 3, "codes": ["L06"], "freetext": "@2400" },
+    "canonical": "MECP/3/L06 @2400"
+  },
+  {
+    "title": "Timestamp: a minute above 59 is not decoded",
+    "input": "MECP/3/L06 @1260",
+    "expect": { "timestamp": null },
+    "message": { "severity": 3, "codes": ["L06"], "freetext": "@1260" },
+    "canonical": "MECP/3/L06 @1260"
+  },
+  {
     "title": "Timestamp: a three-digit value implies a leading zero hour",
     "input": "MECP/3/L01 @123",
     "expect": { "timestamp": "01:23" },
@@ -266,6 +280,13 @@
     "canonical": "MECP/2/T05 @0630 #base-camp 3pax Rockfall near , turned back ."
   },
   {
+    "title": "Claim order: a position after a person count decodes, and comes first in canonical form",
+    "input": "MECP/0/M01 2pax 48.652,20.1305 trapped",
+    "expect": { "gps": { "lat": 48.652, "lon": 20.1305 }, "pax": 2 },
+    "message": { "severity": 0, "codes": ["M01"], "freetext": "trapped" },
+    "canonical": "MECP/0/M01 48.652,20.1305 2pax trapped"
+  },
+  {
     "title": "Claim order: GPS longitude digits are not a person count",
     "input": "MECP/0/M01 47.3769,8.5417 pax",
     "expect": { "gps": { "lat": 47.3769, "lon": 8.5417 }, "pax": null },
@@ -467,6 +488,13 @@
     "expect": { "gps": { "lat": 48.856612499999999999, "lon": 1.0 } },
     "message": { "severity": 0, "codes": ["M04"], "freetext": "" },
     "canonical": "MECP/0/M04 48.856612,1.0"
+  },
+  {
+    "title": "GPS: canonical form removes trailing zeros but keeps one fractional digit",
+    "input": "MECP/0/M04 48.6520,-10.0000",
+    "expect": { "gps": { "lat": 48.652, "lon": -10.0 } },
+    "message": { "severity": 0, "codes": ["M04"], "freetext": "" },
+    "canonical": "MECP/0/M04 48.652,-10.0"
   },
   {
     "title": "Callsign: a prefix separated by a slash is kept",
@@ -793,6 +821,13 @@
   {
     "title": "Message: a missing code section is invalid",
     "input": "MECP/0",
+    "expect": null,
+    "message": null,
+    "canonical": null
+  },
+  {
+    "title": "Message: text before the prefix is invalid",
+    "input": "see MECP/0/M01",
     "expect": null,
     "message": null,
     "canonical": null

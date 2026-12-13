@@ -19,6 +19,7 @@ All notable changes to MECP will be documented in this file.
 - `cut-release` deletes then recreates the conformance zip (no stale members on re-run); resume keeps `generatedAt` and rebuilds the zip from the tag with `--zip-only` ([#95](https://github.com/mecp-org/MECP/issues/95))
 - `cut-release` meaning-change detection only matches list bullets `- **Meaning change:**` / `- **Meaning change to a field already in use:**` (mid-line mentions do not count) ([#95](https://github.com/mecp-org/MECP/issues/95))
 - `check-freetext` allows lawful §6.6 GPS rounding on round-trip; adds >6-digit / tie / sign-drop vectors; asserts `decodeOrder` against §6.1 rule 5 ([#95](https://github.com/mecp-org/MECP/issues/95))
+- Add `tests.json` vectors for `@2400`, `@1260`, text before `MECP/`, position with person count, and trailing zeros in a position
 - Validators fail closed: missing released language packs, missing `manifest.languagePacks`, web-ui↔languages stem drift, SPEC §6.6 presence ([#95](https://github.com/mecp-org/MECP/issues/95))
 
 ---
