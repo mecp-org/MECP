@@ -427,6 +427,13 @@
     "canonical": "MECP/3/L06 47.3,8.5 95.0,200.0"
   },
   {
+    "title": "GPS: a position is not read from inside an out-of-range one",
+    "input": "MECP/3/L06 95.0,20.0,8.5",
+    "expect": { "gps": null },
+    "message": { "severity": 3, "codes": ["L06"], "freetext": "95.0,20.0,8.5" },
+    "canonical": "MECP/3/L06 95.0,20.0,8.5"
+  },
+  {
     "title": "GPS: integers with a decimal comma are not a position",
     "input": "MECP/3/L02 2,5 km",
     "expect": { "gps": null },
