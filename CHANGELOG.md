@@ -10,6 +10,7 @@ All notable changes to MECP will be documented in this file.
 ### Docs
 - Refresh living docs for currency: CODEOWNERS (`@rinchen`), citation examples at v1.5.0, freetext pin vs schemaVersion 3 on `main`, validate inventory, new-code template off assigned `M17`
 - De-emphasize unmaintained mecp-app in README (and matching CONTRIBUTING / brief pointers); lead Known implementations with maintained clients
+- README Known implementations: add [SV8TTL LoRa Dash](https://github.com/Antonis512/SV8TTL-LoRa-Dash) ([discussion #105](https://github.com/mecp-org/MECP/discussions/105))
 
 ### Infrastructure
 - **`schemaVersion` 3:** `freetext/canonical.json` is merged into `freetext/tests.json`; each case now has `title`, `input`, `expect`, `message` and `canonical` ([#74](https://github.com/mecp-org/MECP/issues/74))
