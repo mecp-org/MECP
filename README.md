@@ -90,6 +90,7 @@ Czech, Dutch, English, Farsi, French, German, Italian, Japanese, Norwegian, Poli
 - **SV8TTL LoRa Dash** — [Antonis512/SV8TTL-LoRa-Dash](https://github.com/Antonis512/SV8TTL-LoRa-Dash): Android app for MeshCore and Meshtastic that composes MECP from a chat form, shows received messages as severity-coloured cards in any of the 21 MECP languages, and maps messages with a position as priority-coloured triangles (also sent to ATAK on Meshtastic).
 - **Wadamesh** — [wadamesh.com/apps.html#mecp](https://www.wadamesh.com/apps.html#mecp): on-device MeshCore store app that composes and decodes MECP emergency messages on the radio itself.
 - **mecp-app** — [mecp-org/mecp-app](https://github.com/mecp-org/mecp-app): historical Expo/React Native Meshtastic client, offline web PWA, and TypeScript `@mecp/engine`. Not actively maintained; built against pre-release spec items and not compliant with the current spec.
+- **MeshCore Solo** — [MarekZegare4/MeshCore-Solo](https://github.com/MarekZegare4/MeshCore-Solo): companion firmware with standalone on-device UI. Automatically decodes MECP messages and comes with SOS beacon tool using MECP.
 
 ## Protocol version
 
