@@ -609,6 +609,20 @@
     "canonical": "MECP/3/L04 @zh-cn"
   },
   {
+    "title": "Language: a script and region tag is normalised to lowercase",
+    "input": "MECP/3/L04 @zh-Hans-CN",
+    "expect": { "language": "zh-hans-cn" },
+    "message": { "severity": 3, "codes": ["L04"], "freetext": "" },
+    "canonical": "MECP/3/L04 @zh-hans-cn"
+  },
+  {
+    "title": "Language: a tag with several subtags is normalised to lowercase",
+    "input": "MECP/3/L04 @sr-Latn-RS",
+    "expect": { "language": "sr-latn-rs" },
+    "message": { "severity": 3, "codes": ["L04"], "freetext": "" },
+    "canonical": "MECP/3/L04 @sr-latn-rs"
+  },
+  {
     "title": "Language: an uppercase tag is normalised to lowercase",
     "input": "MECP/3/L04 @DE",
     "expect": { "language": "de" },
