@@ -840,6 +840,13 @@
     "canonical": null
   },
   {
+    "title": "Message: a trailing tab is invalid",
+    "input": "MECP/1/T05 damaged\t",
+    "expect": null,
+    "message": null,
+    "canonical": null
+  },
+  {
     "title": "Message: a lowercase first code is not a code, so the message has no codes and is invalid",
     "input": "MECP/1/t05 x",
     "expect": null,
