@@ -19,7 +19,6 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync, writeFileSync, existsSync, unlinkSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { detectSchemaVersion } from './detect-schema-version.mjs';
 import { languagePackHashes, languagePackPaths } from './language-pack-hashes.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -215,7 +214,8 @@ if (zipOnly) {
   process.exit(0);
 }
 
-const schemaVersion = detectSchemaVersion(JSON.parse(read('freetext/tests.json')));
+const { schemaVersion } = JSON.parse(read('freetext/schema.json'));
+if (!Number.isInteger(schemaVersion)) throw new Error('freetext/schema.json has no integer schemaVersion');
 const previousVersion = JSON.parse(read('package.json')).version;
 const meaningChanges = changelogHasMeaningChanges(releaseNotesBody(version));
 assertSemverFitsMeaningChanges(previousVersion, version, meaningChanges);

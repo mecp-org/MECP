@@ -62,7 +62,7 @@ Decoded values:
 | `pax` | integer | `04pax` → `4` |
 | `duration` | integer minutes | `2h` → `120` |
 
-Assert `manifest.schemaVersion` is a version your runner understands before looping cases. A change to the case shape bumps `schemaVersion` in the same commit. Validate `tests.json` against [`schema.json`](schema.json) so absent-key / `null` / value-shape rules are machine-checkable rather than harness comments only.
+Assert `manifest.schemaVersion` is a version your runner understands before looping cases. A change to the case shape bumps `schemaVersion` in `schema.json` and `manifest.json` in the same commit. Validate `tests.json` against [`schema.json`](schema.json) so absent-key / `null` / value-shape rules are machine-checkable rather than harness comments only.
 
 When syncing a new pin, read `manifest.meaningChanges`. If it is `true`, stop and review — decode behaviour changed in that `protocolVersion` (MECP does not ship meaning changes in patch-only cuts).
 

@@ -1,7 +1,7 @@
 /**
  * Conformance harness for §6.1 freetext patterns.
  * - Validates tests.json against freetext/schema.json (schemaVersion 3)
- * - Asserts manifest.json schemaVersion matches the tests.json case shape
+ * - Asserts manifest.json schemaVersion matches schema.json schemaVersion
  * - Loads decodeOrder and per-convention limits from freetext/patterns.json
  * - Asserts every pattern string in freetext/patterns.json appears verbatim in SPEC.md
  * - Asserts every case has exactly the schemaVersion 3 fields and every expect key names a
@@ -19,7 +19,6 @@ import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
-import { detectSchemaVersion } from './detect-schema-version.mjs';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const SPEC = readFileSync(join(ROOT, 'SPEC.md'), 'utf8');
@@ -558,6 +557,7 @@ function caseFieldErrors() {
 
 function schemaErrors() {
   const ajv = new Ajv2020({ allErrors: true, strict: true });
+  ajv.addKeyword('schemaVersion');
   const validateTests = ajv.compile(suiteSchema);
   const errors = [];
   if (!validateTests(tests)) {
@@ -577,12 +577,12 @@ function runSuite() {
   const fieldErrors = [...schemaErrors(), ...caseFieldErrors()];
   if (fieldErrors.length) exitWithErrors(fieldErrors);
 
-  const errors = [];
   const manifest = JSON.parse(readFileSync(join(ROOT, 'freetext/manifest.json'), 'utf8'));
-  const schemaVersion = detectSchemaVersion(tests);
-  if (manifest.schemaVersion !== schemaVersion) {
-    errors.push(`freetext/manifest.json schemaVersion is ${manifest.schemaVersion}, but tests.json cases are schemaVersion ${schemaVersion}`);
+  if (manifest.schemaVersion !== suiteSchema.schemaVersion) {
+    exitWithErrors([`freetext/manifest.json schemaVersion is ${manifest.schemaVersion}, but freetext/schema.json is schemaVersion ${suiteSchema.schemaVersion}`]);
   }
+
+  const errors = [];
   for (const m of assertPatternsInSpec()) {
     errors.push(`pattern not found verbatim in SPEC.md: ${m}`);
   }
