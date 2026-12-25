@@ -154,7 +154,7 @@
     "D01": "To ćwiczenia",
     "D02": "To jest test",
     "D03": "Koniec ćwiczeń",
-    "D04": "Zignorujcie poprzednie — wysłano przez pomyłkę",
+    "D04": "Zignorujcie poprzednie, wysłano przez pomyłkę",
     "D05": "Koniec testu",
     "L01": "Piwo / napoje",
     "L02": "Kawa",
@@ -177,7 +177,7 @@
     "L19": "Festiwal / wydarzenie tutaj",
     "L20": "Test węzła / ping",
     "X01": "Niebezpieczna osoba / zagrożenie w pobliżu",
-    "X02": "Strefa niebezpieczna — unikać",
+    "X02": "Strefa niebezpieczna, unikać",
     "X03": "Słyszano strzały / eksplozje",
     "X04": "Zamieszki / zagrożenie tłumem",
     "X05": "Zgłoszono kradzież / grabież",
@@ -191,9 +191,9 @@
     "H06": "Dostępne narzędzia / sprzęt",
     "H07": "Dostępne schronienie / miejsce dla [N]os.",
     "H08": "Dostępny transport / pojazd",
-    "B01": "Automatyczny sygnał alarmowy aktywny — nadawca może nie odpowiadać",
-    "B02": "Sygnał potwierdzony — zmniejszyć częstotliwość nadawania",
-    "B03": "Anuluj sygnał — wszystko w porządku"
+    "B01": "Automatyczny sygnał alarmowy aktywny, nadawca może nie odpowiadać",
+    "B02": "Sygnał potwierdzony, zmniejszyć częstotliwość nadawania",
+    "B03": "Anuluj sygnał, wszystko w porządku"
   },
   "ui": {
     "unknown_code": "Nieznany kod"

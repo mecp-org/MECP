@@ -154,7 +154,7 @@
     "D01": "Dit is een oefening",
     "D02": "Dit is een test",
     "D03": "Einde oefening",
-    "D04": "Vorige negeren — per ongeluk verzonden",
+    "D04": "Vorige negeren, per ongeluk verzonden",
     "D05": "Einde test",
     "L01": "Bier / drankjes",
     "L02": "Koffie",
@@ -177,7 +177,7 @@
     "L19": "Festival / evenement hier",
     "L20": "Knooppunttest / ping",
     "X01": "Gevaarlijk persoon / dreiging nabij",
-    "X02": "Gebied onveilig — vermijden",
+    "X02": "Gebied onveilig, vermijden",
     "X03": "Schoten / explosies gehoord",
     "X04": "Onrust / menigte gevaarlijk",
     "X05": "Diefstal / plundering gemeld",
@@ -191,9 +191,9 @@
     "H06": "Gereedschap / uitrusting beschikbaar",
     "H07": "Schuilplaats / ruimte voor [N] pers.",
     "H08": "Transport / voertuig beschikbaar",
-    "B01": "Automatisch noodbaken actief — afzender reageert mogelijk niet",
-    "B02": "Baken bevestigd — zendfrequentie verlagen",
-    "B03": "Baken annuleren — het gaat goed met mij"
+    "B01": "Automatisch noodbaken actief, afzender reageert mogelijk niet",
+    "B02": "Baken bevestigd, zendfrequentie verlagen",
+    "B03": "Baken annuleren, het gaat goed met mij"
   },
   "ui": {
     "unknown_code": "Onbekende code"

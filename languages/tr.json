@@ -154,7 +154,7 @@
     "D01": "Bu bir tatbikattır",
     "D02": "Bu bir testtir",
     "D03": "Tatbikat sonu",
-    "D04": "Öncekini yok sayın — yanlışlıkla gönderildi",
+    "D04": "Öncekini yok sayın, yanlışlıkla gönderildi",
     "D05": "Test sonu",
     "L01": "Bira / içecekler",
     "L02": "Kahve",
@@ -177,7 +177,7 @@
     "L19": "Festival / etkinlik burada",
     "L20": "Düğüm testi / ping",
     "X01": "Tehlikeli kişi / yakında tehdit",
-    "X02": "Alan güvensiz — kaçının",
+    "X02": "Alan güvensiz, kaçının",
     "X03": "Silah sesi / patlama duyuldu",
     "X04": "Toplumsal kargaşa / kalabalık tehlikesi",
     "X05": "Hırsızlık / yağma bildirildi",
@@ -191,9 +191,9 @@
     "H06": "Alet / ekipman mevcut",
     "H07": "Barınak / [N] kişilik yer mevcut",
     "H08": "Nakil aracı / araç mevcut",
-    "B01": "Otomatik tehlike işareti etkin — gönderen yanıt veremeyebilir",
-    "B02": "İşaret onaylandı — iletim sıklığını azalt",
-    "B03": "İşareti iptal et — iyiyim"
+    "B01": "Otomatik tehlike işareti etkin, gönderen yanıt veremeyebilir",
+    "B02": "İşaret onaylandı, iletim sıklığını azalt",
+    "B03": "İşareti iptal et, iyiyim"
   },
   "ui": {
     "unknown_code": "Bilinmeyen kod"

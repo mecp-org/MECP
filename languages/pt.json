@@ -154,7 +154,7 @@
     "D01": "Isto é um simulacro",
     "D02": "Isto é um teste",
     "D03": "Fim do simulacro",
-    "D04": "Ignorar anterior — enviado por erro",
+    "D04": "Ignorar anterior, enviado por erro",
     "D05": "Fim do teste",
     "L01": "Cerveja / bebidas",
     "L02": "Café",
@@ -177,7 +177,7 @@
     "L19": "Festival / evento aqui",
     "L20": "Teste de nó / ping",
     "X01": "Pessoa perigosa / ameaça próxima",
-    "X02": "Área insegura — evitar",
+    "X02": "Área insegura, evitar",
     "X03": "Tiros / explosões ouvidos",
     "X04": "Agitação civil / perigo de multidão",
     "X05": "Roubo / pilhagem reportados",
@@ -191,9 +191,9 @@
     "H06": "Ferramentas / equipamento disponível",
     "H07": "Abrigo / espaço para [N]pax",
     "H08": "Transporte / veículo disponível",
-    "B01": "Baliza de socorro automática ativa — remetente pode não responder",
-    "B02": "Baliza confirmada — reduzir frequência de transmissão",
-    "B03": "Cancelar baliza — estou bem"
+    "B01": "Baliza de socorro automática ativa, remetente pode não responder",
+    "B02": "Baliza confirmada, reduzir frequência de transmissão",
+    "B03": "Cancelar baliza, estou bem"
   },
   "ui": {
     "unknown_code": "Código desconhecido"
