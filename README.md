@@ -40,8 +40,8 @@ MECP/<severity>/<codes> [freetext]
 | W | Weather | W01 Storm approaching |
 | S | Supplies | S01 Need water |
 | P | Position/Movement | P05 At GPS coordinates |
-| C | Coordination | C01 Send rescue |
-| R | Response | R01 Acknowledged |
+| C | Coordination | C01 Send rescue, C09 Send police |
+| R | Response | R01 Acknowledged, R08 Police coming |
 | D | Drill/Test | D01 This is a drill |
 | L | Life/Leisure | L01 Beer, L04 Summit reached |
 | X | Threat/Security | X01 Dangerous person nearby |
@@ -63,6 +63,8 @@ MECP/0/B01 M01 P05 48.65,20.13 @1430        Beacon: automated distress signal wi
 MECP/2/B02 R01                               Beacon acknowledged
 MECP/2/B03                                   Cancel beacon, I am OK
 MECP/2/U04 rem #site-a                       Private Use: app designator rem
+MECP/0/X03 X02 C09 38.8976,-77.03650         MAYDAY: gunfire heard, avoid, send police, GPS
+MECP/1/R08 C08 #basecamp                     URGENT: police coming, rendezvous at basecamp
 ```
 
 ## Why This Exists

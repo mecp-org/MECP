@@ -230,13 +230,13 @@ Encoder/decoder implementations are listed in the [README](README.md#known-imple
 
 ### 6.5 Codes, Beacon, and Private Use
 
-The shared codebook is [`languages/en.json`](languages/en.json) (120 codes across 12 categories). Each code is a letter (category) plus two digits.
+The shared codebook is [`languages/en.json`](languages/en.json) (126 codes across 12 categories). Each code is a letter (category) plus two digits.
 
 The Beacon category is a PLB-style (Personal Locator Beacon) distress vocabulary for mesh networks. **B01** means an automated distress beacon is active — the sender may be unresponsive; the message typically carries GPS position. **B02** means a beacon has been acknowledged. **B03** means the sender is cancelling their beacon and reports they are OK. Combined with D01 (drill), beacon practice stays clearly marked as non-emergency.
 
 MECP defines these meanings only. Retransmit schedules, slowing after B02, drill auto-stop, how B02/B03 are bound to a specific sender, authenticity, and airtime policy are **non-normative client and transport concerns** — see [ADR 0005](docs/adr/0005-beacon-semantics-vs-client.md).
 
-### Private Use — letter U (not in the 120)
+### Private Use — letter U (not in the 126)
 
 Letter **`U`** is reserved for **Private Use** ([ADR 0006](docs/adr/0006-private-use-and-b04.md)). Codes `U01`–`U99` are well-formed MECP codes (§6.1 rule 5) but carry **no shared MECP semantics**, are **not** in [`languages/en.json`](languages/en.json), and have **no** language-pack strings. Apps MAY use them for local meaning. Unallocated IDs in the twelve shared categories (including `B04`–`B99`) remain available for future shared proposals. When any `U` code is present, the first freetext token is the [app designator](#app-designator-any-u-code) (§6.1).
 
