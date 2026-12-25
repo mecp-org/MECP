@@ -289,7 +289,7 @@ This briefing keeps the surrounding rationale; implementers should treat [`SPEC.
 
 ## 7. The Full Code Table
 
-MECP defines **120 codes** across **12 categories**. Each code is a single letter (category) plus two digits. The English text of each code is in [`languages/en.json`](languages/en.json), the single source of truth. Category letters: M, T, W, S, P, C, R, D, L, X, H, B.
+MECP defines **126 codes** across **12 categories**. Each code is a single letter (category) plus two digits. The English text of each code is in [`languages/en.json`](languages/en.json), the single source of truth. Category letters: M, T, W, S, P, C, R, D, L, X, H, B.
 
 Beacon semantics (B01–B03) and Private Use letter **U** are documented in [`SPEC.md`](SPEC.md) §6.5 and [ADR 0005](docs/adr/0005-beacon-semantics-vs-client.md) / [ADR 0006](docs/adr/0006-private-use-and-b04.md).
 
@@ -366,7 +366,7 @@ Every MECP code, severity level, category name, codebook `ui.unknown_code`, and 
 | Traditional Chinese | zh-tw | CJK | LTR |
 | Farsi (Persian) | fa | Arabic | **RTL** |
 
-Each `languages/*.json` pack holds localised severity labels, all 12 category names, all 120 code descriptions, and `ui.unknown_code` for unknown-code fallback. Site and web-tool copy (compose chrome, marketing strings, and related UI) lives in the matching `web-ui/*.json` file so client pack sync is not coupled to website strings.
+Each `languages/*.json` pack holds localised severity labels, all 12 category names, all 126 code descriptions, and `ui.unknown_code` for unknown-code fallback. Site and web-tool copy (compose chrome, marketing strings, and related UI) lives in the matching `web-ui/*.json` file so client pack sync is not coupled to website strings.
 
 ### 9.2 Implementations
 
@@ -408,7 +408,7 @@ The language files are CC BY 4.0 licensed. See [CONTRIBUTING.md](CONTRIBUTING.md
 
 MECP can be adopted as a messaging standard for any organisation that uses or plans to use LoRa mesh networks for field communications. The protocol is public domain -- you can implement it in your own tools, train your teams on the code table, and print reference cards without any licensing constraints.
 
-The 120-code table covers the scenarios most commonly encountered in disaster response, search and rescue, wilderness safety, and community emergency communication. The four severity levels align with existing emergency triage conventions.
+The 126-code table covers the scenarios most commonly encountered in disaster response, search and rescue, wilderness safety, and community emergency communication. The four severity levels align with existing emergency triage conventions.
 
 ---
 
@@ -416,7 +416,7 @@ The 120-code table covers the scenarios most commonly encountered in disaster re
 
 For this protocol repository:
 
-- **Community feedback:** The code table (120 codes, 12 categories) is open for community review and proposals via GitHub issues
+- **Community feedback:** The code table (126 codes, 12 categories) is open for community review and proposals via GitHub issues
 - **Additional language support:** The template system makes adding new languages straightforward -- community contributions welcome
 - **Cross-platform adoption:** Encouraging other mesh networking platforms (Reticulum/Sideband, etc.) to support MECP message encoding/decoding
 

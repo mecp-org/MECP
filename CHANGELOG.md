@@ -5,10 +5,12 @@ All notable changes to MECP will be documented in this file.
 ## [Unreleased]
 
 ### Protocol
+- **6 new codes** (120 → **126**): `C09` Send police, `C10` Send firefighters, `C11` Send ambulance, `R08` Police coming, `R09` Firefighters coming, `R10` Ambulance coming ([#98](https://github.com/mecp-org/MECP/issues/98), [ADR 0007](docs/adr/0007-capability-request-and-reply.md)). Capability triad with matching replies; agency / jurisdiction names, BLS vs ALS, a separate SAR code, mental-health / social services, and typed presence rejected. `C10` / `R09` mean fire suppression of any kind; translators use the local usual word for the fire service
 - **Meaning change:** §6.6 no longer collapses U+FEFF to a space in the remaining freetext (it is not a rule 4 boundary). Re-encoding MUST NOT invent person count, GPS, callsign, or reference from an embedded BOM ([#95](https://github.com/mecp-org/MECP/issues/95))
 - **Meaning change:** the decimal and colon-clock checks on person count and duration ignore characters claimed by an earlier convention, so `@1430,4pax` is 4 people at 14:30. A message can gain a person count or duration but never loses one; if it has two, it can decode to the other one (`@1430,4pax 5pax` is now 4 people, not 5)
 
 ### Languages
+- C09–C11 and R08–R10 added in all 21 packs and the template ([#98](https://github.com/mecp-org/MECP/issues/98)). **These translations need native-speaker review.**
 - D04/X02/B01/B02/B03 glosses now use commas instead of em dashes in all 21 packs and the template ([#109](https://github.com/mecp-org/MECP/issues/109)). **These translations need native-speaker review.**
 
 ### Docs
