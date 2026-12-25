@@ -154,7 +154,7 @@
     "D01": "Dette er en øvelse",
     "D02": "Dette er en test",
     "D03": "Slutt på øvelse",
-    "D04": "Ignorer forrige — sendt ved feil",
+    "D04": "Ignorer forrige, sendt ved feil",
     "D05": "Slutt på test",
     "L01": "Øl / drikke",
     "L02": "Kaffe",
@@ -177,7 +177,7 @@
     "L19": "Festival / arrangement her",
     "L20": "Nodetest / ping",
     "X01": "Farlig person / trussel i nærheten",
-    "X02": "Utrygt område — unngå",
+    "X02": "Utrygt område, unngå",
     "X03": "Skudd / eksplosjoner hørt",
     "X04": "Sivil uro / fare i folkemengde",
     "X05": "Tyveri / plyndring rapportert",
@@ -191,9 +191,9 @@
     "H06": "Verktøy / utstyr tilgjengelig",
     "H07": "Ly / plass for [N]pers.",
     "H08": "Transport / kjøretøy tilgjengelig",
-    "B01": "Automatisk nødsignal aktivt — avsender svarer kanskje ikke",
-    "B02": "Nødsignal bekreftet — reduser sendingsfrekvens",
-    "B03": "Avbryt nødsignal — jeg har det bra"
+    "B01": "Automatisk nødsignal aktivt, avsender svarer kanskje ikke",
+    "B02": "Nødsignal bekreftet, reduser sendingsfrekvens",
+    "B03": "Avbryt nødsignal, jeg har det bra"
   },
   "ui": {
     "unknown_code": "Ukjent kode"

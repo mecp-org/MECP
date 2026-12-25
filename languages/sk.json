@@ -154,7 +154,7 @@
     "D01": "Toto je cvičenie",
     "D02": "Toto je test",
     "D03": "Koniec cvičenia",
-    "D04": "Ignorujte predošlé — odoslané omylom",
+    "D04": "Ignorujte predošlé, odoslané omylom",
     "D05": "Koniec testu",
     "L01": "Pivo / nápoje",
     "L02": "Káva",
@@ -177,7 +177,7 @@
     "L19": "Festival / udalosť tu",
     "L20": "Test uzla / ping",
     "X01": "Nebezpečná osoba / hrozba v blízkosti",
-    "X02": "Oblasť nebezpečná — vyhnite sa",
+    "X02": "Oblasť nebezpečná, vyhnite sa",
     "X03": "Počuť streľbu / výbuchy",
     "X04": "Občianske nepokoje / nebezpečný dav",
     "X05": "Hlásená krádež / rabovanie",
@@ -191,9 +191,9 @@
     "H06": "K dispozícii náradie",
     "H07": "K dispozícii úkryt / miesto pre [N] osôb",
     "H08": "K dispozícii doprava / vozidlo",
-    "B01": "Automatický tiesňový maják aktívny — odosielateľ nemusí reagovať",
-    "B02": "Maják potvrdený — znížiť frekvenciu vysielania",
-    "B03": "Zrušiť maják — som v poriadku"
+    "B01": "Automatický tiesňový maják aktívny, odosielateľ nemusí reagovať",
+    "B02": "Maják potvrdený, znížiť frekvenciu vysielania",
+    "B03": "Zrušiť maják, som v poriadku"
   },
   "ui": {
     "unknown_code": "Neznámy kód"

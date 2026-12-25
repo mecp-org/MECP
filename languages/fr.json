@@ -154,7 +154,7 @@
     "D01": "Ceci est un exercice",
     "D02": "Ceci est un test",
     "D03": "Fin de l’exercice",
-    "D04": "Ignorer le précédent — envoyé par erreur",
+    "D04": "Ignorer le précédent, envoyé par erreur",
     "D05": "Fin du test",
     "L01": "Bière / boissons",
     "L02": "Café",
@@ -177,7 +177,7 @@
     "L19": "Festival / événement ici",
     "L20": "Test de nœud / ping",
     "X01": "Personne dangereuse / menace à proximité",
-    "X02": "Zone dangereuse — à éviter",
+    "X02": "Zone dangereuse, à éviter",
     "X03": "Coups de feu / explosions entendus",
     "X04": "Troubles civils / foule dangereuse",
     "X05": "Vol / pillage signalé",
@@ -191,9 +191,9 @@
     "H06": "Outils / équipement disponibles",
     "H07": "Abri / place pour [N] pers.",
     "H08": "Transport / véhicule disponible",
-    "B01": "Balise de détresse automatique active — l'expéditeur peut ne pas répondre",
-    "B02": "Balise confirmée — réduire la fréquence d'émission",
-    "B03": "Annuler la balise — je vais bien"
+    "B01": "Balise de détresse automatique active, l'expéditeur peut ne pas répondre",
+    "B02": "Balise confirmée, réduire la fréquence d'émission",
+    "B03": "Annuler la balise, je vais bien"
   },
   "ui": {
     "unknown_code": "Code inconnu"

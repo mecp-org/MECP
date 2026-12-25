@@ -154,7 +154,7 @@
     "D01": "Detta är en övning",
     "D02": "Detta är ett test",
     "D03": "Slut på övning",
-    "D04": "Ignorera föregående — skickat av misstag",
+    "D04": "Ignorera föregående, skickat av misstag",
     "D05": "Slut på test",
     "L01": "Öl / drycker",
     "L02": "Kaffe",
@@ -177,7 +177,7 @@
     "L19": "Festival / evenemang här",
     "L20": "Nodtest / ping",
     "X01": "Farlig person / hot i närheten",
-    "X02": "Område osäkert — undvik",
+    "X02": "Område osäkert, undvik",
     "X03": "Skottlossning / explosioner hörda",
     "X04": "Civil oro / folksamlingsfara",
     "X05": "Stöld / plundring rapporterad",
@@ -191,9 +191,9 @@
     "H06": "Har verktyg / utrustning",
     "H07": "Har skydd / plats för [N]pers",
     "H08": "Har transport / fordon",
-    "B01": "Automatisk nödsignal aktiv — avsändaren kanske inte svarar",
-    "B02": "Nödsignal bekräftat — minska sändningsfrekvens",
-    "B03": "Avbryt nödsignal — jag mår bra"
+    "B01": "Automatisk nödsignal aktiv, avsändaren kanske inte svarar",
+    "B02": "Nödsignal bekräftat, minska sändningsfrekvens",
+    "B03": "Avbryt nödsignal, jag mår bra"
   },
   "ui": {
     "unknown_code": "Okänd kod"

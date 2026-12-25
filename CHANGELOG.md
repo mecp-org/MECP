@@ -8,6 +8,9 @@ All notable changes to MECP will be documented in this file.
 - **Meaning change:** §6.6 no longer collapses U+FEFF to a space in the remaining freetext (it is not a rule 4 boundary). Re-encoding MUST NOT invent person count, GPS, callsign, or reference from an embedded BOM ([#95](https://github.com/mecp-org/MECP/issues/95))
 - **Meaning change:** the decimal and colon-clock checks on person count and duration ignore characters claimed by an earlier convention, so `@1430,4pax` is 4 people at 14:30. A message can gain a person count or duration but never loses one; if it has two, it can decode to the other one (`@1430,4pax 5pax` is now 4 people, not 5)
 
+### Languages
+- D04/X02/B01/B02/B03 glosses now use commas instead of em dashes in all 21 packs and the template ([#109](https://github.com/mecp-org/MECP/issues/109)). **These translations need native-speaker review.**
+
 ### Docs
 - Refresh living docs for currency: CODEOWNERS (`@rinchen`), citation examples at v1.5.0, freetext pin vs schemaVersion 3 on `main`, validate inventory, new-code template off assigned `M17`
 - De-emphasize unmaintained mecp-app in README (and matching CONTRIBUTING / brief pointers); lead Known implementations with maintained clients
@@ -24,6 +27,7 @@ All notable changes to MECP will be documented in this file.
 - `check-freetext` allows lawful §6.6 GPS rounding on round-trip; adds >6-digit / tie / sign-drop vectors; asserts `decodeOrder` against §6.1 rule 5 ([#95](https://github.com/mecp-org/MECP/issues/95))
 - Add `tests.json` vectors for `@2400`, `@1260`, text before `MECP/`, position with person count, and trailing zeros in a position
 - Validators fail closed: missing released language packs, missing `manifest.languagePacks`, web-ui↔languages stem drift, SPEC §6.6 presence ([#95](https://github.com/mecp-org/MECP/issues/95))
+- `validate-languages` requires printable ASCII in `en.json` display strings; `check-code-meanings` allows this one-time English punctuation rewrite ([#109](https://github.com/mecp-org/MECP/issues/109))
 
 ---
 

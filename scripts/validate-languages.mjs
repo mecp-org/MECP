@@ -14,6 +14,7 @@ const TEMPLATE = '_template.json';
 
 const CODE_REGEX = /^[A-Z]\d{2}$/;
 const VALID_SEVERITIES = ['0', '1', '2', '3'];
+const PRINTABLE_ASCII = /^[\x20-\x7E]*$/;
 
 const REQUIRED_STRING_FIELDS = [
   'language',
@@ -193,6 +194,45 @@ function stringLeaves(value, path = '') {
   return Object.entries(value).flatMap(([k, v]) => stringLeaves(v, path ? `${path}.${k}` : k));
 }
 
+/** English codebook display strings; flag_emoji and language names are out of scope. */
+function englishDisplayStrings(data) {
+  const entries = [];
+  if (isObject(data.codes)) {
+    for (const [code, text] of Object.entries(data.codes)) {
+      entries.push([`codes.${code}`, text]);
+    }
+  }
+  if (isObject(data.severities)) {
+    for (const key of VALID_SEVERITIES) {
+      const sev = data.severities[key];
+      if (!isObject(sev)) continue;
+      entries.push([`severities.${key}.local`, sev.local]);
+      entries.push([`severities.${key}.label`, sev.label]);
+    }
+  }
+  if (isObject(data.categories)) {
+    for (const [key, cat] of Object.entries(data.categories)) {
+      if (!isObject(cat)) continue;
+      entries.push([`categories.${key}.name`, cat.name]);
+    }
+  }
+  if (isObject(data.ui) && 'unknown_code' in data.ui) {
+    entries.push(['ui.unknown_code', data.ui.unknown_code]);
+  }
+  return entries;
+}
+
+function validateEnglishAscii(filename, data) {
+  const errors = [];
+  for (const [path, text] of englishDisplayStrings(data)) {
+    if (typeof text !== 'string') continue;
+    if (!PRINTABLE_ASCII.test(text)) {
+      errors.push(`${filename}: ${path} must be printable ASCII`);
+    }
+  }
+  return errors;
+}
+
 function main() {
   const files = readdirSync(LANGUAGES_DIR)
     .filter((name) => name.endsWith('.json'))
@@ -212,6 +252,7 @@ function main() {
       allowTodoPlaceholders: false,
     }),
   );
+  allErrors.push(...validateEnglishAscii(REFERENCE, reference));
 
   for (const filename of files) {
     if (filename === REFERENCE) continue;

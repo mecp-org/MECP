@@ -61,7 +61,7 @@ MECP/0/D01 M01 M07 P05 2pax 48.65,20.13     Drill: realistic practice, no real r
 MECP/2/H03 H07 P05 5pax 48.65,20.13         Offering: medical supplies + shelter for 5
 MECP/0/B01 M01 P05 48.65,20.13 @1430        Beacon: automated distress signal with GPS
 MECP/2/B02 R01                               Beacon acknowledged
-MECP/2/B03                                   Cancel beacon — I am OK
+MECP/2/B03                                   Cancel beacon, I am OK
 MECP/2/U04 rem #site-a                       Private Use: app designator rem
 ```
 
