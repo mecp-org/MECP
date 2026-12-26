@@ -40,18 +40,6 @@ function write(rel, text) {
   writeFileSync(join(ROOT, rel), text);
 }
 
-function detectSchemaVersion(testsJson) {
-  const tests = JSON.parse(testsJson);
-  if (!Array.isArray(tests) || tests.length === 0) {
-    throw new Error('freetext/tests.json is empty or not an array');
-  }
-  const hasTitle = tests.some((t) => typeof t.title === 'string');
-  const hasConvention = tests.some((t) => typeof t.convention === 'string');
-  if (hasConvention) return 1;
-  if (hasTitle) return tests.some((t) => 'canonical' in t) ? 3 : 2;
-  throw new Error('freetext/tests.json cases have neither title nor convention');
-}
-
 function bumpPackageJson(ver) {
   const pkgPath = join(ROOT, 'package.json');
   const pkg = JSON.parse(readFileSync(pkgPath, 'utf8'));
@@ -226,7 +214,8 @@ if (zipOnly) {
   process.exit(0);
 }
 
-const schemaVersion = detectSchemaVersion(read('freetext/tests.json'));
+const schemaVersion = JSON.parse(read('freetext/schema.json')).$defs.schemaVersion?.const;
+if (!Number.isInteger(schemaVersion)) throw new Error('freetext/schema.json has no integer $defs/schemaVersion const');
 const previousVersion = JSON.parse(read('package.json')).version;
 const meaningChanges = changelogHasMeaningChanges(releaseNotesBody(version));
 assertSemverFitsMeaningChanges(previousVersion, version, meaningChanges);
