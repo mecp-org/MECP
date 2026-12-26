@@ -11,7 +11,7 @@
  *   not an MECP message
  * - Checks each case's message (severity, codes, remaining freetext) against the decode of input
  * - Encodes each case's message and expect in §6.6 canonical form and checks it matches canonical;
- *   checks canonical decodes to the same values as the input (GPS may lawfully round per §6.6) and
+ *   checks canonical decodes to the same codes and values as the input (GPS may lawfully round per §6.6) and
  *   re-encodes to itself; asserts decodeOrder matches §6.1 rule 5 text
  */
 import { readFileSync } from 'node:fs';
@@ -48,6 +48,10 @@ const B_CLASS = boundaryClass();
 const B_ONE = new RegExp(`^${B_CLASS}$`);
 const MESSAGE_RE = new RegExp(patterns.message.decode);
 
+/** §6.6 / §6.1 decode separators: tab, space, and the listed Unicode spaces. */
+const DECODE_SPACE_RUN = /[\t \u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]+/;
+const TRAILING_DECODE_SPACE = /[\t \u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]+$/;
+
 /** §6.1 decoder preprocessing: remove at most one trailing `\n`, `\r`, or `\r\n`. */
 function stripTrailingLineEnding(input) {
   if (input.endsWith('\r\n')) return input.slice(0, -2);
@@ -55,10 +59,15 @@ function stripTrailingLineEnding(input) {
   return input;
 }
 
+/** §6.1 decoder preprocessing: trim trailing §6.6 whitespace after the line-ending strip. */
+function trimTrailingDecodeSpace(input) {
+  return input.replace(TRAILING_DECODE_SPACE, '');
+}
+
 function extractEnvelope(input) {
-  const m = stripTrailingLineEnding(input).match(MESSAGE_RE);
+  const m = trimTrailingDecodeSpace(stripTrailingLineEnding(input)).match(MESSAGE_RE);
   if (!m) return null;
-  return { severity: m[1], codes: m[2].split(' '), freetext: m[3] ?? '' };
+  return { severity: m[1], codes: m[2].split(DECODE_SPACE_RUN), freetext: m[3] ?? '' };
 }
 
 /** Token extent: match minus one-code-point boundary on each side (rule 7). */
@@ -371,13 +380,24 @@ function assertDecodeOrderInSpec() {
 }
 
 /**
- * Non-GPS conventions must match; GPS on the canonical string must equal §6.6 rounding
+ * Codes and non-GPS conventions must match; GPS on the canonical string must equal §6.6 rounding
  * of the input captures (lossy six-digit half-away-from-zero is lawful).
  */
 function sameDecodeAllowingGpsRounding(input, canonicalStr) {
   const fromInput = decodeMessage(input);
   const fromCanon = decodeMessage(canonicalStr);
   if (fromInput === null || fromCanon === null) return fromInput === fromCanon;
+
+  const inputEnv = decodeEnvelope(input);
+  const canonEnv = decodeEnvelope(canonicalStr);
+  if (!inputEnv || !canonEnv) return false;
+  // §6.6 sorts codes; decode keeps message order. Compare the same multiset.
+  if (
+    inputEnv.severity !== canonEnv.severity ||
+    !deepEqual([...inputEnv.codes].sort(), [...canonEnv.codes].sort())
+  ) {
+    return false;
+  }
 
   const inputRest = { ...fromInput };
   const canonRest = { ...fromCanon };
