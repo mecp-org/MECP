@@ -609,11 +609,18 @@
     "canonical": "MECP/3/L04 @zh-cn"
   },
   {
-    "title": "Language: a script and region tag is normalised to lowercase",
-    "input": "MECP/3/L04 @zh-Hans-CN",
-    "expect": { "language": "zh-hans-cn" },
+    "title": "Language: a hyphenated region tag is normalised to lowercase",
+    "input": "MECP/3/L04 @zh-TW",
+    "expect": { "language": "zh-tw" },
     "message": { "severity": 3, "codes": ["L04"], "freetext": "" },
-    "canonical": "MECP/3/L04 @zh-hans-cn"
+    "canonical": "MECP/3/L04 @zh-tw"
+  },
+  {
+    "title": "Language: a script and region tag with mixed separators is normalised to lowercase with hyphens",
+    "input": "MECP/3/L04 @zh_Hant-TW",
+    "expect": { "language": "zh-hant-tw" },
+    "message": { "severity": 3, "codes": ["L04"], "freetext": "" },
+    "canonical": "MECP/3/L04 @zh-hant-tw"
   },
   {
     "title": "Language: a tag with several subtags is normalised to lowercase",
@@ -621,6 +628,20 @@
     "expect": { "language": "sr-latn-rs" },
     "message": { "severity": 3, "codes": ["L04"], "freetext": "" },
     "canonical": "MECP/3/L04 @sr-latn-rs"
+  },
+  {
+    "title": "Language: a numeric region subtag (es-419, Latin American Spanish) is kept",
+    "input": "MECP/3/L04 @es-419",
+    "expect": { "language": "es-419" },
+    "message": { "severity": 3, "codes": ["L04"], "freetext": "" },
+    "canonical": "MECP/3/L04 @es-419"
+  },
+  {
+    "title": "Language: a three-letter primary subtag (yue, Cantonese) is decoded",
+    "input": "MECP/3/L04 @yue",
+    "expect": { "language": "yue" },
+    "message": { "severity": 3, "codes": ["L04"], "freetext": "" },
+    "canonical": "MECP/3/L04 @yue"
   },
   {
     "title": "Language: an uppercase tag is normalised to lowercase",
