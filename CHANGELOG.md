@@ -4,6 +4,9 @@ All notable changes to MECP will be documented in this file.
 
 ## [Unreleased]
 
+### Protocol
+- §6.1 rule 5: a decoder MAY decode only some conventions, but MUST claim every convention before the last one it decodes. `tests.json` adds a person count after a claimed app designator, language hint and reference
+
 ### Infrastructure
 - Cut release publishes `@mecp/mecp` as `latest` and reasserts that tag after npm's publish-time scan
 - `@mecp/mecp` exports `canonicalDuration(minutes)`, the §6.6 duration form, so clients can show a decoded duration without their own copy. It returns `null` unless `minutes` is a whole number, 1 or more
