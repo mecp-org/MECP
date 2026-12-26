@@ -7,7 +7,7 @@ import { fileURLToPath } from 'node:url';
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = (path) => JSON.parse(readFileSync(join(ROOT, path), 'utf8'));
-const MESSAGE_RE = new RegExp(readJson('freetext/patterns.json').message.decode);
+const MESSAGE_RE = new RegExp(readJson('freetext/patterns.json').message.encode);
 const EN_CODES = Object.keys(readJson('languages/en.json').codes);
 const VERSION = readJson('package.json').version;
 
@@ -75,7 +75,7 @@ function main() {
   for (const text of examples) {
     const m = text.match(MESSAGE_RE);
     if (!m) {
-      errors.push(`Example does not match the §6.1 message pattern: ${text}`);
+      errors.push(`Example does not match the §6.1 encode pattern: ${text}`);
       continue;
     }
     for (const code of m[2].split(' ')) {
