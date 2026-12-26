@@ -1,7 +1,7 @@
 /**
  * Conformance harness for §6.1 freetext patterns.
  * - Validates tests.json against freetext/schema.json (schemaVersion 3)
- * - Asserts manifest.json schemaVersion matches schema.json schemaVersion
+ * - Asserts manifest.json schemaVersion is an integer equal to schema.json $defs/schemaVersion
  * - Loads decodeOrder and per-convention limits from freetext/patterns.json
  * - Asserts every pattern string in freetext/patterns.json appears verbatim in SPEC.md
  * - Asserts every case has exactly the schemaVersion 3 fields and every expect key names a
@@ -557,7 +557,6 @@ function caseFieldErrors() {
 
 function schemaErrors() {
   const ajv = new Ajv2020({ allErrors: true, strict: true });
-  ajv.addKeyword('schemaVersion');
   const validateTests = ajv.compile(suiteSchema);
   const errors = [];
   if (!validateTests(tests)) {
@@ -578,8 +577,12 @@ function runSuite() {
   if (fieldErrors.length) exitWithErrors(fieldErrors);
 
   const manifest = JSON.parse(readFileSync(join(ROOT, 'freetext/manifest.json'), 'utf8'));
-  if (manifest.schemaVersion !== suiteSchema.schemaVersion) {
-    exitWithErrors([`freetext/manifest.json schemaVersion is ${manifest.schemaVersion}, but freetext/schema.json is schemaVersion ${suiteSchema.schemaVersion}`]);
+  const schemaVersion = suiteSchema.$defs.schemaVersion?.const;
+  if (!Number.isInteger(schemaVersion)) {
+    exitWithErrors([`freetext/schema.json $defs/schemaVersion const is ${JSON.stringify(schemaVersion)}, expected an integer`]);
+  }
+  if (manifest.schemaVersion !== schemaVersion) {
+    exitWithErrors([`freetext/manifest.json schemaVersion is ${JSON.stringify(manifest.schemaVersion)}, but freetext/schema.json is schemaVersion ${schemaVersion}`]);
   }
 
   const errors = [];

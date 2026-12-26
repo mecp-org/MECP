@@ -214,8 +214,8 @@ if (zipOnly) {
   process.exit(0);
 }
 
-const { schemaVersion } = JSON.parse(read('freetext/schema.json'));
-if (!Number.isInteger(schemaVersion)) throw new Error('freetext/schema.json has no integer schemaVersion');
+const schemaVersion = JSON.parse(read('freetext/schema.json')).$defs.schemaVersion?.const;
+if (!Number.isInteger(schemaVersion)) throw new Error('freetext/schema.json has no integer $defs/schemaVersion const');
 const previousVersion = JSON.parse(read('package.json')).version;
 const meaningChanges = changelogHasMeaningChanges(releaseNotesBody(version));
 assertSemverFitsMeaningChanges(previousVersion, version, meaningChanges);
