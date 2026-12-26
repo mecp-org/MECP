@@ -25,7 +25,7 @@ All notable changes to MECP will be documented in this file.
 - `manifest.json` on `main` now says `schemaVersion` 3; `check-freetext` fails when it disagrees with `schema.json` ([#96](https://github.com/mecp-org/MECP/pull/96))
 - `message` holds each case's severity, codes and §6.6 remaining freetext, and `message` + `expect` encodes to `canonical` ([#57](https://github.com/mecp-org/MECP/issues/57))
 - **Breaking for existing conformance runners:** `canonical.json` is no longer published, in the repo, the conformance zip or `manifest.json`. Read `canonical` from each `tests.json` case instead of fetching `canonical.json`, and refuse `schemaVersion` 3 until your runner handles it; a runner validating against the `schemaVersion` 2 schema rejects the new field. `schema.json` drops `$defs/canonicalFile` and its `$id` (it pointed at `main`, and nothing resolved it); the root schema validates the whole case
-- `cut-release` lands the release commit through a PR (ruleset requires `validate` on `main`; Actions cannot push the commit directly), then tags and publishes the GitHub Release
+- `cut-release` pushes `release/vX.Y.Z`, dispatches the required `validate` check on that commit, then fast-forwards `main`, tags, and publishes the GitHub Release (the org does not allow Actions to open pull requests)
 - Add a `tests.json` vector for `95.0,20.0,8.5`: a decoder must not read `20.0,8.5` from inside a rejected position (§6.1 rule 6)
 - Add `tests.json` vectors for `@zh_Hant-TW` and `@sr-Latn-RS`: a decoder must read every language subtag, not only the first, and accept `_` and `-` in one tag
 - Add `tests.json` vectors for `@zh-TW`, `@es-419` (numeric region subtag) and `@yue` (three-letter primary subtag)

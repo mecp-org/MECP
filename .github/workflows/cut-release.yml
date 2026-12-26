@@ -8,12 +8,13 @@ on:
         required: true
         type: string
 
-# Direct pushes to main are blocked by the ruleset (required status check
-# "validate"). Land the release commit via a PR so that check can run, then
-# tag and publish from the merged main tip.
+# Direct pushes of a new commit to main are blocked until the required
+# "validate" check exists on that commit. The org does not allow GitHub
+# Actions to open pull requests, so this job pushes release/vX.Y.Z,
+# workflow_dispatches Validate on that commit, then fast-forwards main.
 permissions:
   contents: write
-  pull-requests: write
+  actions: write
 
 jobs:
   cut:
@@ -74,21 +75,20 @@ jobs:
       - name: Validate
         run: npm run validate
 
-      - name: Open release PR and merge
+      - name: Land release commit on main
         env:
           VERSION: ${{ inputs.version }}
           BRANCH: ${{ steps.cut.outputs.branch }}
           GH_TOKEN: ${{ github.token }}
-          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
 
-          # Resume: release files already on main (PR merged in an earlier attempt).
+          # Resume: release files already on main (an earlier attempt landed them).
           MAIN_PKG=$(git show origin/main:package.json | node -e "let s='';process.stdin.on('data',d=>s+=d);process.stdin.on('end',()=>console.log(JSON.parse(s).version))")
           if [[ "$MAIN_PKG" == "$VERSION" ]]; then
-            echo "main already at ${VERSION} — skipping PR"
+            echo "main already at ${VERSION} — skipping land"
             git fetch origin main
             git checkout main
             git reset --hard origin/main
@@ -109,26 +109,40 @@ jobs:
           fi
 
           git push -u origin "$BRANCH" --force-with-lease
+          SHA=$(git rev-parse HEAD)
 
-          PR=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number // empty')
-          if [[ -z "$PR" ]]; then
-            {
-              echo "## Summary"
-              echo "- Automated cut of **v${VERSION}** from [Cut release](${RUN_URL})."
-              echo "- Lands version bumps, folded changelog, and stamped \`freetext/manifest.json\`."
-              echo "- After merge, the same workflow tags \`v${VERSION}\` and publishes the GitHub Release + conformance zip."
-              echo
-              echo "## Test plan"
-              echo "- [ ] \`validate\` required check green"
-            } > .release-pr-body.md
-            gh pr create --base main --head "$BRANCH" \
-              --title "release: v${VERSION}" \
-              --body-file .release-pr-body.md
-            PR=$(gh pr list --head "$BRANCH" --base main --state open --json number --jq '.[0].number')
+          echo "Dispatching Validate on ${BRANCH} (${SHA})…"
+          dispatched=0
+          for _ in $(seq 1 10); do
+            if gh workflow run validate.yml --ref "$BRANCH"; then
+              dispatched=1
+              break
+            fi
+            sleep 3
+          done
+          if [[ "$dispatched" -ne 1 ]]; then
+            echo "Could not dispatch Validate on ${BRANCH}"
+            exit 1
           fi
-          echo "Waiting for PR #${PR} checks…"
-          gh pr checks "$PR" --watch
-          gh pr merge "$PR" --merge --delete-branch
+
+          RUN_ID=""
+          for _ in $(seq 1 40); do
+            RUN_ID=$(gh run list --workflow=validate.yml --commit "$SHA" --event workflow_dispatch --limit 5 --json databaseId --jq '.[0].databaseId // empty')
+            if [[ -n "$RUN_ID" ]]; then
+              break
+            fi
+            sleep 3
+          done
+          if [[ -z "$RUN_ID" ]]; then
+            echo "Validate workflow_dispatch run did not start for ${SHA}"
+            gh run list --workflow=validate.yml --commit "$SHA" --limit 10
+            exit 1
+          fi
+          echo "Waiting for Validate run ${RUN_ID}…"
+          gh run watch "$RUN_ID" --exit-status
+
+          git push origin "HEAD:main"
+          git push origin --delete "$BRANCH" || true
 
           git fetch origin main
           git checkout main
