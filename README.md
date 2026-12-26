@@ -85,6 +85,8 @@ Czech, Dutch, English, Farsi, French, German, Italian, Japanese, Norwegian, Poli
 
 ## Known implementations
 
+For recommended interface practice, see [Client UX guidelines](docs/CLIENT_UX.md).
+
 - **MeshCore Companion** — [edleeman17/meshcore-companion](https://github.com/edleeman17/meshcore-companion): self-hosted web app (PWA) and bridge for a MeshCore companion radio that decodes MECP into severity-coloured cards, composes MECP from a form with a one-packet byte check, and pushes MAYDAY/URGENT alerts; passes the MECP v1.5.0 decode and canonical vectors.
 - **mesh-client** — [Colorado-Mesh/mesh-client](https://github.com/Colorado-Mesh/mesh-client): cross-platform Electron desktop client for Meshtastic, MeshCore, and Reticulum with MECP compose, decode, and incident handling.
 - **TAK bridge** — [Colorado-Mesh/meshcore-tak-bridge](https://github.com/Colorado-Mesh/meshcore-tak-bridge): Android bridge from a MeshCore companion radio to ATAK that surfaces inbound MECP messages in English and as severity-coloured map markers.
@@ -110,6 +112,7 @@ freetext/                    §6.1 patterns, decode cases, manifest (pin by rele
 SPEC.md                      Normative wire format (§6)
 MECP_Comprehensive_Brief.md  Protocol narrative and design rationale
 docs/EXTENDING.md            How to extend the standard
+docs/CLIENT_UX.md            Non-normative client UX guidelines
 docs/adr/                    Architecture decision records
 scripts/                     Validators + cut-release (run by `npm run validate` / Actions)
 ```
