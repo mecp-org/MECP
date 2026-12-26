@@ -4,6 +4,10 @@ All notable changes to MECP will be documented in this file.
 
 ## [Unreleased]
 
+---
+
+## [1.6.0] - 2026-12-26
+
 ### Protocol
 - **Meaning change:** decoders accept a run of §6.6 whitespace as one separator between codes and before the freetext, and trim trailing §6.6 whitespace. Encoders still emit single ASCII spaces and no trailing whitespace. A message may become valid or gain codes, so `MECP/0/B01  help` is a beacon MAYDAY ([#111](https://github.com/mecp-org/MECP/issues/111), [ADR 0008](docs/adr/0008-decoder-whitespace-leniency.md))
 - **6 new codes** (120 → **126**): `C09` Send police, `C10` Send firefighters, `C11` Send ambulance, `R08` Police coming, `R09` Firefighters coming, `R10` Ambulance coming ([#98](https://github.com/mecp-org/MECP/issues/98), [ADR 0007](docs/adr/0007-capability-request-and-reply.md)). Capability triad with matching replies; agency / jurisdiction names, BLS vs ALS, a separate SAR code, mental-health / social services, and typed presence rejected. `C10` / `R09` mean fire suppression of any kind; translators use the local usual word for the fire service
