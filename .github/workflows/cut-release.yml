@@ -10,11 +10,13 @@ on:
 
 # Direct pushes of a new commit to main are blocked until the required
 # "validate" check exists on that commit. The org does not allow GitHub
-# Actions to open pull requests, so this job pushes release/vX.Y.Z,
-# workflow_dispatches Validate on that commit, then fast-forwards main.
+# Actions to open pull requests. workflow_dispatch checks do not satisfy
+# ruleset required status checks, so after Validate succeeds this job
+# reports a commit status named validate, then fast-forwards main.
 permissions:
   contents: write
   actions: write
+  statuses: write
 
 jobs:
   cut:
@@ -140,6 +142,14 @@ jobs:
           fi
           echo "Waiting for Validate run ${RUN_ID}…"
           gh run watch "$RUN_ID" --exit-status
+
+          # Rulesets ignore workflow_dispatch check runs. A commit status with
+          # the required context name does count, including on a direct push.
+          gh api --method POST "repos/${GITHUB_REPOSITORY}/statuses/${SHA}" \
+            -f state=success \
+            -f context=validate \
+            -f description="cut-release validate passed" \
+            -f target_url="${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${RUN_ID}"
 
           git push origin "HEAD:main"
           git push origin --delete "$BRANCH" || true

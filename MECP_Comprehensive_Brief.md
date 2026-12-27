@@ -1,7 +1,7 @@
 # MECP: Mesh Emergency Communication Protocol
 ## A Comprehensive Briefing Document
 
-**Version:** 1.5.0
+**Version:** 1.6.0
 **Date:** December 2026
 **Repository:** [github.com/mecp-org/MECP](https://github.com/mecp-org/MECP) (protocol, language packs, and web-ui strings)
 **Implementations:** see the [README](README.md#known-implementations)

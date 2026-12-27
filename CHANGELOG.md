@@ -4,6 +4,10 @@ All notable changes to MECP will be documented in this file.
 
 ## [Unreleased]
 
+---
+
+## [1.6.0] - 2026-12-26
+
 ### Protocol
 - **Meaning change:** decoders accept a run of §6.6 whitespace as one separator between codes and before the freetext, and trim trailing §6.6 whitespace. Encoders still emit single ASCII spaces and no trailing whitespace. A message may become valid or gain codes, so `MECP/0/B01  help` is a beacon MAYDAY ([#111](https://github.com/mecp-org/MECP/issues/111), [ADR 0008](docs/adr/0008-decoder-whitespace-leniency.md))
 - **6 new codes** (120 → **126**): `C09` Send police, `C10` Send firefighters, `C11` Send ambulance, `R08` Police coming, `R09` Firefighters coming, `R10` Ambulance coming ([#98](https://github.com/mecp-org/MECP/issues/98), [ADR 0007](docs/adr/0007-capability-request-and-reply.md)). Capability triad with matching replies; agency / jurisdiction names, BLS vs ALS, a separate SAR code, mental-health / social services, and typed presence rejected. `C10` / `R09` mean fire suppression of any kind; translators use the local usual word for the fire service
@@ -26,7 +30,7 @@ All notable changes to MECP will be documented in this file.
 - `manifest.json` on `main` now says `schemaVersion` 3; `check-freetext` fails when it disagrees with `schema.json` ([#96](https://github.com/mecp-org/MECP/pull/96))
 - `message` holds each case's severity, codes and §6.6 remaining freetext, and `message` + `expect` encodes to `canonical` ([#57](https://github.com/mecp-org/MECP/issues/57))
 - **Breaking for existing conformance runners:** `canonical.json` is no longer published, in the repo, the conformance zip or `manifest.json`. Read `canonical` from each `tests.json` case instead of fetching `canonical.json`, and refuse `schemaVersion` 3 until your runner handles it; a runner validating against the `schemaVersion` 2 schema rejects the new field. `schema.json` drops `$defs/canonicalFile` and its `$id` (it pointed at `main`, and nothing resolved it); the root schema validates the whole case
-- `cut-release` pushes `release/vX.Y.Z`, dispatches the required `validate` check on that commit, then fast-forwards `main`, tags, and publishes the GitHub Release (the org does not allow Actions to open pull requests) ([#116](https://github.com/mecp-org/MECP/pull/116))
+- `cut-release` pushes `release/vX.Y.Z`, runs `validate`, reports a `validate` commit status (workflow_dispatch checks do not satisfy the ruleset), then fast-forwards `main`, tags, and publishes the GitHub Release ([#116](https://github.com/mecp-org/MECP/pull/116), [#118](https://github.com/mecp-org/MECP/pull/118))
 - Add a `tests.json` vector for `95.0,20.0,8.5`: a decoder must not read `20.0,8.5` from inside a rejected position (§6.1 rule 6)
 - Add `tests.json` vectors for `@zh_Hant-TW` and `@sr-Latn-RS`: a decoder must read every language subtag, not only the first, and accept `_` and `-` in one tag
 - Add `tests.json` vectors for `@zh-TW`, `@es-419` (numeric region subtag) and `@yue` (three-letter primary subtag)

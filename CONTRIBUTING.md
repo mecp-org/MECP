@@ -79,7 +79,7 @@ Maintainers cut from GitHub Actions — no manual version edits, tags, or releas
 
 1. Land protocol / language / freetext PRs on `main` with notes under `## [Unreleased]` in [`CHANGELOG.md`](CHANGELOG.md). Mark decode/protocol behaviour changes as a list bullet `- **Meaning change:** …` (or `- **Meaning change to a field already in use:** …`). Mid-line mentions of the marker do not count.
 2. Actions → **Cut release** → enter the next semver (e.g. `1.5.0`).
-3. The workflow bumps `package.json` / lock / brief and [`SPEC.md`](SPEC.md) versions, folds Unreleased into that version, stamps [`freetext/manifest.json`](freetext/manifest.json) (including `meaningChanges`), runs `npm run validate`, pushes `release/vX.Y.Z`, dispatches the required `validate` check on that commit, fast-forwards `main`, tags `vX.Y.Z`, creates the GitHub Release, and uploads `freetext-conformance-vX.Y.Z.zip`.
+3. The workflow bumps `package.json` / lock / brief and [`SPEC.md`](SPEC.md) versions, folds Unreleased into that version, stamps [`freetext/manifest.json`](freetext/manifest.json) (including `meaningChanges`), runs `npm run validate`, pushes `release/vX.Y.Z`, runs `validate` on that commit, reports a `validate` commit status, fast-forwards `main`, tags `vX.Y.Z`, creates the GitHub Release, and uploads `freetext-conformance-vX.Y.Z.zip`.
 
 Refuse to cut if Unreleased is empty or the tag already exists. If Unreleased contains any meaning-change list bullet, refuse a **patch-only** bump (e.g. `1.4.1` → `1.4.2`) — cut a minor or major so `protocolVersion` and `manifest.meaningChanges` signal the decode change to implementers.
 
