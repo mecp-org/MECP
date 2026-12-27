@@ -4,6 +4,9 @@ All notable changes to MECP will be documented in this file.
 
 ## [Unreleased]
 
+### Infrastructure
+- Add `tests.json` vectors for decoder preprocessing order (the line ending is removed before trailing whitespace), a trailing U+3000, and GPS claimed before the timestamp (`MECP/0/P05 @6:30.5,8.5` has no timestamp)
+
 ---
 
 ## [1.6.0] - 2026-12-26
