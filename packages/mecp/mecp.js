@@ -201,14 +201,22 @@ function claimRange(claimed, lo, hi) {
 }
 
 /**
+ * [start, end) of group 1 in the string m matched. Replaces the regex `d` flag, which needs
+ * Chrome 90+. Valid only while group 1 is the first place its text occurs in the match:
+ * true of the pax and duration patterns, where only B, `ETA ` and leading zeros precede it.
+ */
+function group1Span(m) {
+  const start = m.index + m[0].indexOf(m[1]);
+  return [start, start + m[1].length];
+}
+
+/**
  * Find the first decode match that passes validate() and does not overlap claimed.
  * Wrapped as (?:^|B)(pattern)(?:B|$). On validation/overlap failure, resume after the
  * token (full match minus trailing B), per rule 6.
  */
 function firstValidMatch(pattern, freetext, validate, claimed) {
-  // `d` gives capture indices so Additional Validation can inspect characters
-  // before group 1 (e.g. R03 decimal-fraction rejection).
-  const re = new RegExp(`(?:^|${B_CLASS})(?:${pattern})(?:${B_CLASS}|$)`, 'd');
+  const re = new RegExp(`(?:^|${B_CLASS})(?:${pattern})(?:${B_CLASS}|$)`);
   // §6.1 rule 6: to Additional Validation, a claimed character is a space.
   const unclaimed = freetext.split('').map((c, i) => (claimed.has(i) ? ' ' : c)).join('');
   let pos = 0;
@@ -274,11 +282,12 @@ function validateGps(m) {
 function validatePax(m, { freetext, pos }) {
   const limits = patterns.pax.limits;
   // The guards apply to the whole number: the decode pattern's `0*` sits outside group 1.
-  let numberStart = pos + m.indices[1][0];
+  const [group1Start, group1End] = group1Span(m);
+  let numberStart = pos + group1Start;
   if (limits.includeLeadingZerosInGuards) {
     while (freetext[numberStart - 1] === '0') numberStart -= 1;
   }
-  const number = freetext.slice(numberStart, pos + m.indices[1][1]);
+  const number = freetext.slice(numberStart, pos + group1End);
   if (limits.rejectDecimalFraction && isDecimalFraction(freetext, numberStart)) return false;
   if (limits.rejectColonClockMinutes && isColonClockMinutes(freetext, numberStart, number)) return false;
   return true;
@@ -350,14 +359,13 @@ function decodeConvention(name, freetext, codes, claimed) {
         (mm, { freetext, pos }) => {
           const minutes = toMinutes(kind, mm);
           if (!(minutes >= limits.minMinutes)) return false;
-          const group1Start = pos + mm.indices[1][0];
+          const [group1Start, group1End] = group1Span(mm).map((i) => pos + i);
           if (limits.rejectColonClockMinutes && isColonClockMinutes(freetext, group1Start, mm[1])) {
             return false;
           }
           if (kind === 'bare') {
             // Group 2 present (47.3769), or `.`/`,` used as B before more digits (1.5h).
             if (limits.bareRejectsGroup2 && mm[2] !== undefined) return false;
-            const group1End = pos + mm.indices[1][1];
             const sep = freetext[group1End];
             const next = freetext[group1End + 1];
             if (
@@ -480,12 +488,17 @@ function decodeEnvelope(input) {
  * Encode from expect numbers passes the number through; canonicalize-from-input passes the
  * digit string as written (digits past a number's precision can change the rounding).
  */
-const CANONICAL_COORDINATE = new Intl.NumberFormat('en-US', {
+const COORDINATE_FORMAT = new Intl.NumberFormat('en-US', {
   minimumFractionDigits: 1,
   maximumFractionDigits: 6,
   useGrouping: false,
-  signDisplay: 'negative',
 });
+
+/** Drops the sign of a value that rounds to zero, as `signDisplay: 'negative'` would (Chrome 106+). */
+function canonicalCoordinate(value) {
+  const text = COORDINATE_FORMAT.format(value);
+  return text === '-0.0' ? '0.0' : text;
+}
 
 /** §6.6 duration form of a whole number of minutes, 1 or more: `90` → `1h30min`. Returns null otherwise. */
 export function canonicalDuration(minutes) {
@@ -502,7 +515,7 @@ function canonicalConvention(name, value) {
     case 'appDesignator':
       return value.appDesignator;
     case 'gps':
-      return `${CANONICAL_COORDINATE.format(value.gps.lat)},${CANONICAL_COORDINATE.format(value.gps.lon)}`;
+      return `${canonicalCoordinate(value.gps.lat)},${canonicalCoordinate(value.gps.lon)}`;
     case 'timestamp':
       return `@${value.timestamp.replace(':', '')}`;
     case 'language':
