@@ -350,6 +350,62 @@
     "canonical": "MECP/0/M01 47.3769,8.5417 4pax ,"
   },
   {
+    "title": "Claim order: a comma after a claimed app designator is not a decimal comma",
+    "input": "MECP/2/U04 rem2,4pax",
+    "expect": { "appDesignator": "rem2", "pax": 4 },
+    "message": { "severity": 2, "codes": ["U04"], "freetext": "," },
+    "canonical": "MECP/2/U04 rem2 4pax ,"
+  },
+  {
+    "title": "Claim order: a comma after a claimed language hint is not a decimal comma",
+    "input": "MECP/3/L04 @es-419,4pax",
+    "expect": { "language": "es-419", "pax": 4 },
+    "message": { "severity": 3, "codes": ["L04"], "freetext": "," },
+    "canonical": "MECP/3/L04 @es-419 4pax ,"
+  },
+  {
+    "title": "Claim order: a comma after a claimed reference is not a decimal comma",
+    "input": "MECP/2/C08 #hut2,4pax",
+    "expect": { "reference": "hut2", "pax": 4 },
+    "message": { "severity": 2, "codes": ["C08"], "freetext": "," },
+    "canonical": "MECP/2/C08 #hut2 4pax ,"
+  },
+  {
+    "title": "Claim order: a comma after a claimed app designator does not hide a duration",
+    "input": "MECP/2/R03 U04 rem2,45min",
+    "expect": { "appDesignator": "rem2", "duration": 45 },
+    "message": { "severity": 2, "codes": ["R03", "U04"], "freetext": "," },
+    "canonical": "MECP/2/R03 U04 rem2 45min ,"
+  },
+  {
+    "title": "Claim order: a comma after a claimed language hint does not hide a duration",
+    "input": "MECP/2/R03 @es-419,45min",
+    "expect": { "language": "es-419", "duration": 45 },
+    "message": { "severity": 2, "codes": ["R03"], "freetext": "," },
+    "canonical": "MECP/2/R03 @es-419 45min ,"
+  },
+  {
+    "title": "Claim order: a comma after a claimed reference does not hide a duration",
+    "input": "MECP/2/R03 #hut2,45min",
+    "expect": { "reference": "hut2", "duration": 45 },
+    "message": { "severity": 2, "codes": ["R03"], "freetext": "," },
+    "canonical": "MECP/2/R03 #hut2 45min ,"
+  },
+  {
+    "title": "Claim order: the digits of a claimed app designator are not the hour of a clock",
+    "input": "MECP/2/U04 rem12:30pax",
+    "expect": { "appDesignator": "rem12", "pax": 30 },
+    "message": { "severity": 2, "codes": ["U04"], "freetext": ":" },
+    "canonical": "MECP/2/U04 rem12 30pax :"
+  },
+  {
+    "title": "Claim order: the digits of a claimed reference are not the hour of a clock",
+    "input": "MECP/1/S01 #hut12:30pax",
+    "expect": { "reference": "hut12", "pax": 30 },
+    "message": { "severity": 1, "codes": ["S01"], "freetext": ":" },
+    "canonical": "MECP/1/S01 #hut12 30pax :"
+  },
+  {
     "title": "Pax: a decimal fraction is not a person count",
     "input": "MECP/1/S01 1.5 pax",
     "expect": { "pax": null },
