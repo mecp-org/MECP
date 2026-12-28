@@ -5,7 +5,7 @@ All notable changes to MECP will be documented in this file.
 ## [Unreleased]
 
 ### Protocol
-- §6.1 rule 5: a decoder MAY decode only some conventions, but MUST claim every convention before the last one it decodes. `tests.json` adds a person count after a claimed app designator, language hint and reference
+- §6.1 rules 2, 5 and 7: a decoder MAY expose or render only some conventions, but MUST still apply every convention before the last one it decodes, in rule 5 order, claiming each successful match. `tests.json` adds a person count and a duration after a claimed app designator, language hint and reference, and a colon clock after a claimed app designator and reference
 
 ### Infrastructure
 - Cut release publishes `@mecp/mecp` as `latest` and reasserts that tag after npm's publish-time scan
