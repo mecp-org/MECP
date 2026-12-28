@@ -18,7 +18,8 @@
   "exports": {
     ".": {
       "types": "./mecp.d.ts",
-      "import": "./mecp.js"
+      "import": "./mecp.js",
+      "default": "./mecp.js"
     },
     "./mecp.js": "./mecp.js"
   },

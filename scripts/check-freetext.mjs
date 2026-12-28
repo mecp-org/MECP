@@ -17,8 +17,10 @@
  *   re-encodes to itself; asserts decodeOrder matches §6.1 rule 5 text
  * - Checks canonicalDuration against each decoded duration token, and that it returns null
  *   unless minutes is a whole number, 1 or more
+ * - Checks that require('@mecp/mecp') loads the same module, for CommonJS consumers
  */
 import { readFileSync } from 'node:fs';
+import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
@@ -241,6 +243,13 @@ function runSuite() {
       const shown = Number.isNaN(minutes) ? 'NaN' : JSON.stringify(minutes);
       errors.push(`canonicalDuration(${shown}) is ${JSON.stringify(got)}, expected null`);
     }
+  }
+  try {
+    if (createRequire(import.meta.url)('@mecp/mecp').decode !== decode) {
+      errors.push("require('@mecp/mecp') does not load packages/mecp/mecp.js");
+    }
+  } catch (error) {
+    errors.push(`require('@mecp/mecp') throws: ${error.message}`);
   }
   if (!deepEqual(frozenPatterns, patterns)) {
     errors.push('packages/mecp frozenPatterns !== freetext/patterns.json');
