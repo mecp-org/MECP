@@ -5,6 +5,8 @@ All notable changes to MECP will be documented in this file.
 ## [Unreleased]
 
 ### Infrastructure
+- Add a non-normative JavaScript reference decoder and encoder in [`packages/mecp`](packages/mecp) (`@mecp/mecp`). `check-freetext` imports that module and fails if its frozen patterns or boundary class drift from `SPEC.md` or `freetext/patterns.json`. The spec remains authoritative; clients MAY depend on the package at the matching protocol version
+- Add `tests.json` vectors for a long oversize decode (many codes, and freetext over 200 bytes) that must parse without throwing
 - Add `tests.json` vectors for decoder preprocessing order (the line ending is removed before trailing whitespace), a trailing U+3000, and GPS claimed before the timestamp (`MECP/0/P05 @6:30.5,8.5` has no timestamp)
 
 ---

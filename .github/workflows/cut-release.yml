@@ -17,6 +17,7 @@ permissions:
   contents: write
   actions: write
   statuses: write
+  id-token: write
 
 jobs:
   cut:
@@ -26,6 +27,12 @@ jobs:
         with:
           ref: main
           fetch-depth: 0
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '26'
+          cache: npm
+          registry-url: 'https://registry.npmjs.org'
 
       - name: Guard ref and tag
         env:
@@ -42,10 +49,12 @@ jobs:
             exit 1
           fi
           if gh release view "v${VERSION}" >/dev/null 2>&1; then
-            echo "GitHub Release v${VERSION} already exists"
-            exit 1
-          fi
-          if git rev-parse "v${VERSION}" >/dev/null 2>&1; then
+            if npm view "@mecp/mecp@${VERSION}" version >/dev/null 2>&1; then
+              echo "GitHub Release v${VERSION} and @mecp/mecp@${VERSION} already exist"
+              exit 1
+            fi
+            echo "GitHub Release v${VERSION} already exists but @mecp/mecp@${VERSION} is unpublished — resuming npm publish"
+          elif git rev-parse "v${VERSION}" >/dev/null 2>&1; then
             echo "Tag v${VERSION} already exists but no GitHub Release — resuming publish"
           fi
           if [[ -n "$(git status --porcelain)" ]]; then
@@ -53,11 +62,6 @@ jobs:
             git status
             exit 1
           fi
-
-      - uses: actions/setup-node@v7
-        with:
-          node-version: '26'
-          cache: npm
 
       - run: npm ci
 
@@ -98,7 +102,7 @@ jobs:
           fi
 
           git checkout -B "$BRANCH"
-          git add package.json package-lock.json MECP_Comprehensive_Brief.md SPEC.md CHANGELOG.md freetext/manifest.json
+          git add package.json package-lock.json MECP_Comprehensive_Brief.md SPEC.md CHANGELOG.md freetext/manifest.json packages/mecp
           if git diff --cached --quiet; then
             echo "No release file changes to commit (resume after partial cut)"
           else
@@ -192,3 +196,17 @@ jobs:
           gh release create "v${VERSION}" "$ZIP" \
             --title "v${VERSION}" \
             --notes-file .release-notes.md
+
+      - name: Publish @mecp/mecp
+        env:
+          VERSION: ${{ inputs.version }}
+        run: |
+          set -euo pipefail
+          if npm view "@mecp/mecp@${VERSION}" version >/dev/null 2>&1; then
+            echo "@mecp/mecp@${VERSION} already published"
+            exit 0
+          fi
+          git fetch origin "v${VERSION}"
+          git checkout "v${VERSION}"
+          npm ci
+          npm publish -w @mecp/mecp --access public

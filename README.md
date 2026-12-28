@@ -6,7 +6,7 @@ MECP is a structured text encoding that lets people who share no common spoken l
 
 A user in Scotland composes a message by tapping through a menu in English. The client generates a compact ASCII string like `MECP/0/M01 M07 P05 2pax 56.68,-5.02`. That string travels over LoRa mesh radio. A recipient in Slovakia sees each code rendered in Slovak. No internet. No translation API. Just a lookup table shipped with the app.
 
-This repository is the **protocol home**: message format, code table, and official language packs. Current version and releases are on [Releases](https://github.com/mecp-org/MECP/releases); the normative wire format is [`SPEC.md`](SPEC.md).
+This repository is the **protocol home**: message format, code table, official language packs, and the JavaScript **reference** decoder. Current version and releases are on [Releases](https://github.com/mecp-org/MECP/releases); the normative wire format is [`SPEC.md`](SPEC.md). The codec is optional for clients.
 
 ## Quick Start
 
@@ -16,7 +16,7 @@ MECP/0/M01 M07 P05 2pax 48.6520,20.1305
 ```
 = MAYDAY: Injury, Fracture/immobile, 2 people, at GPS 48.6520, 20.1305
 
-See [Known implementations](#known-implementations) for clients that compose and decode MECP.
+See [Known implementations](#known-implementations) for clients that compose and decode MECP. The JavaScript reference decoder lives in [`packages/mecp`](packages/mecp) (`@mecp/mecp`); pin [`freetext/tests.json`](freetext/tests.json) from a release tag to prove a decoder follows the spec.
 
 ## Message Format
 
@@ -101,7 +101,7 @@ See [Releases](https://github.com/mecp-org/MECP/releases) for the current protoc
 
 ### Freetext conformance for implementers
 
-Pin the §6.1 decode suite from a **release tag** (or the `freetext-conformance-vX.Y.Z.zip` asset on that release), not floating `main`. See [`freetext/README.md`](freetext/README.md) for the case shape and a CI sketch. When MECP adds discrepancy pins, bump your pin to the new tag so unknown clients pick up the cases in their own CI.
+Pin the §6.1 decode suite from a **release tag** (or the `freetext-conformance-vX.Y.Z.zip` asset on that release), not floating `main`. See [`freetext/README.md`](freetext/README.md) for the case shape and a CI sketch. When MECP adds discrepancy pins, bump your pin to the new tag so unknown clients pick up the cases in their own CI. `@mecp/mecp` is an optional client dependency at the same version as the protocol release; it is not required to claim conformance.
 
 ## Project Structure
 
@@ -109,6 +109,7 @@ Pin the §6.1 decode suite from a **release tag** (or the `freetext-conformance-
 languages/                   Codebook packs (codes + ui.unknown_code), one JSON per language
 web-ui/                      Site and web-tool UI strings (separate from client codebook sync)
 freetext/                    §6.1 patterns, decode cases, manifest (pin by release tag)
+packages/mecp/               Non-normative JavaScript reference decoder and encoder
 SPEC.md                      Normative wire format (§6)
 MECP_Comprehensive_Brief.md  Protocol narrative and design rationale
 docs/EXTENDING.md            How to extend the standard
@@ -129,6 +130,7 @@ See [CONTRIBUTING.md](CONTRIBUTING.md). The highest-impact contribution is addin
 |-----------|---------|
 | Protocol specification | CC0 1.0 (public domain) |
 | Language files | CC BY 4.0 |
+| JavaScript reference codec (`packages/mecp`) | [MIT](LICENSE-CODEC) |
 | Original implementation (snapshot) | [MIT](LICENSE-ORIGINAL-APP-MIT) (Xiang Wong; scoped) |
 | Combined mecp-app (unmaintained) | [GPLv3](https://github.com/mecp-org/mecp-app) |
 

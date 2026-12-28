@@ -2,7 +2,10 @@
   "name": "mecp",
   "version": "1.6.0",
   "private": true,
-  "description": "MECP protocol specification, language packs, and web-ui strings",
+  "description": "MECP protocol specification, language packs, web-ui strings, and JavaScript reference codec",
+  "workspaces": [
+    "packages/mecp"
+  ],
   "scripts": {
     "prepare": "simple-git-hooks",
     "validate-languages": "node scripts/validate-languages.mjs",
@@ -10,7 +13,7 @@
     "validate-spec": "node scripts/validate-spec.mjs",
     "test-freetext": "node scripts/check-freetext.mjs",
     "check-code-meanings": "node scripts/check-code-meanings.mjs",
-    "lint:js": "oxlint scripts",
+    "lint:js": "oxlint scripts packages",
     "lint:md": "markdownlint-cli2",
     "validate": "npm run validate-languages && npm run validate-web-ui && npm run check-code-meanings && npm run validate-spec && npm run test-freetext && npm run lint:js && npm run lint:md",
     "stamp-language-hashes": "node scripts/stamp-language-hashes.mjs"

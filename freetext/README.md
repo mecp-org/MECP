@@ -1,6 +1,6 @@
 # Freetext conformance suite
 
-Shared §6.1 decode vectors for MECP implementers. The normative wire rules live in [`SPEC.md`](../SPEC.md). Pin a **release tag** (or the release zip), run every case against your decoder in CI, and bump the pin when you want new discrepancy cases.
+Shared §6.1 decode vectors for MECP implementers. The normative wire rules live in [`SPEC.md`](../SPEC.md). Pin a **release tag** (or the release zip), run every case against your decoder in CI, and bump the pin when you want new discrepancy cases. The JavaScript module in [`packages/mecp`](../packages/mecp) (`@mecp/mecp`) is a non-normative reference decoder; clients MAY depend on it at the matching protocol version.
 
 ## Files
 
@@ -86,7 +86,7 @@ When MECP finds a new edge case it lands in a PR, ships in the next cut, and app
 
 ## Reference harness
 
-This repo’s oracle is `npm run test-freetext` (`scripts/check-freetext.mjs`). It is the normative RE2-style reference, not a required client dependency.
+This repo’s oracle is `npm run test-freetext` (`scripts/check-freetext.mjs`). It imports the reference codec in [`packages/mecp`](../packages/mecp) and still reads [`SPEC.md`](../SPEC.md) and [`patterns.json`](patterns.json) so the module cannot drift. The codec is not a required client dependency.
 
 To see what the reference decoder makes of your own messages (for example, to compare it with your decoder on a bug's neighbours), pipe them to `--decode`, one per line. It prints one JSON line per message, `{"input": ..., "decoded": ..., "message": ...}`, with `decoded` in the same shape as a case's `expect` and `message` in the same shape as a case's `message` (`null` means not an MECP message), and does not run the suite:
 

@@ -236,6 +236,8 @@ MECP/3/D01 M01 M09 5pax This is a training exercise
 
 Encoder/decoder implementations are listed in the [README](README.md#known-implementations). The **wire format documented in this specification is authoritative**. Anyone may reimplement MECP from this specification alone (CC0).
 
+This repository also ships a non-normative JavaScript reference decoder and encoder in [`packages/mecp`](packages/mecp) (npm: `@mecp/mecp`). Clients MAY use it. If that module and this specification disagree, this specification wins. Language packs are not part of that module.
+
 ### 6.5 Codes, Beacon, and Private Use
 
 The shared codebook is [`languages/en.json`](languages/en.json) (126 codes across 12 categories). Each code is a letter (category) plus two digits.

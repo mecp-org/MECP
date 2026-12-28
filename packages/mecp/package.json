@@ -1,0 +1,37 @@
+{
+  "name": "@mecp/mecp",
+  "version": "1.6.0",
+  "description": "Non-normative MECP reference decoder and encoder",
+  "type": "module",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/mecp-org/MECP.git",
+    "directory": "packages/mecp"
+  },
+  "homepage": "https://github.com/mecp-org/MECP",
+  "bugs": {
+    "url": "https://github.com/mecp-org/MECP/issues"
+  },
+  "main": "./mecp.js",
+  "types": "./mecp.d.ts",
+  "exports": {
+    ".": {
+      "types": "./mecp.d.ts",
+      "import": "./mecp.js"
+    },
+    "./mecp.js": "./mecp.js"
+  },
+  "files": [
+    "mecp.js",
+    "mecp.d.ts",
+    "README.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "publishConfig": {
+    "access": "public"
+  }
+}
