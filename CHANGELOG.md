@@ -6,6 +6,7 @@ All notable changes to MECP will be documented in this file.
 
 ### Infrastructure
 - Cut release publishes `@mecp/mecp` as `latest` and reasserts that tag after npm's publish-time scan
+- `@mecp/mecp` exports `canonicalDuration(minutes)`, the §6.6 duration form, so clients can show a decoded duration without their own copy
 
 ---
 

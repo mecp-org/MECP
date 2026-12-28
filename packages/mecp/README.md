@@ -38,6 +38,8 @@ if (composed.ok) {
 
 `encode` writes §6.6 canonical form. It refuses a non-conforming string and any string over 200 UTF-8 bytes.
 
+`canonicalDuration(minutes)` gives the §6.6 form of a duration, for showing a decoded `conventions.duration`: `canonicalDuration(90)` is `1h30min`.
+
 ## Copy into an app with no bundler
 
 Install or download a pinned version at build time. Copy one file and serve that copy. Do not load this package from a CDN at runtime.

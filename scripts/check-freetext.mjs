@@ -22,6 +22,7 @@ import { fileURLToPath } from 'node:url';
 import Ajv2020 from 'ajv/dist/2020.js';
 import {
   canonical,
+  canonicalDuration,
   decode,
   decodeEnvelope,
   decodeMessage,
@@ -317,6 +318,9 @@ function runSuite() {
       if (encoded !== t.canonical) {
         errors.push(`${label}: message and expect encode to ${JSON.stringify(encoded)}, expected canonical ${JSON.stringify(t.canonical)}`);
       }
+    }
+    if (t.expect?.duration != null && !t.canonical.split(' ').includes(canonicalDuration(t.expect.duration))) {
+      errors.push(`${label}: canonicalDuration(${t.expect.duration}) is not a token of canonical ${JSON.stringify(t.canonical)}`);
     }
     if (!sameDecodeAllowingGpsRounding(t.input, t.canonical)) {
       errors.push(`${label}: canonical ${JSON.stringify(t.canonical)} decodes differently from the input`);
