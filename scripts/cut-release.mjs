@@ -52,7 +52,37 @@ function bumpPackageLock(ver) {
   const lock = JSON.parse(readFileSync(lockPath, 'utf8'));
   lock.version = ver;
   if (lock.packages?.['']) lock.packages[''].version = ver;
+  if (lock.packages?.['packages/mecp']) lock.packages['packages/mecp'].version = ver;
   writeFileSync(lockPath, `${JSON.stringify(lock, null, 2)}\n`);
+}
+
+function bumpCodec(ver) {
+  const pkgRel = 'packages/mecp/package.json';
+  const pkg = JSON.parse(read(pkgRel));
+  pkg.version = ver;
+  write(pkgRel, `${JSON.stringify(pkg, null, 2)}\n`);
+
+  const jsRel = 'packages/mecp/mecp.js';
+  const js = read(jsRel);
+  const next = js.replace(
+    /export const protocolVersion = '[^']+';/,
+    `export const protocolVersion = '${ver}';`,
+  );
+  if (next === js && !js.includes(`export const protocolVersion = '${ver}';`)) {
+    throw new Error('Could not bump protocolVersion in packages/mecp/mecp.js');
+  }
+  write(jsRel, next);
+
+  const rootVersion = JSON.parse(read('package.json')).version;
+  const codecVersion = JSON.parse(read(pkgRel)).version;
+  if (codecVersion !== rootVersion || codecVersion !== ver) {
+    throw new Error(
+      `packages/mecp version ${codecVersion} must match package.json ${rootVersion} and cut version ${ver}`,
+    );
+  }
+  if (!read(jsRel).includes(`export const protocolVersion = '${ver}';`)) {
+    throw new Error(`packages/mecp protocolVersion must match cut version ${ver}`);
+  }
 }
 
 function bumpVersionLine(rel, ver, label) {
@@ -222,6 +252,7 @@ assertSemverFitsMeaningChanges(previousVersion, version, meaningChanges);
 
 bumpPackageJson(version);
 bumpPackageLock(version);
+bumpCodec(version);
 bumpBrief(version);
 foldChangelog(version);
 stampManifest(version, schemaVersion, meaningChanges);

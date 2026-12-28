@@ -2,7 +2,7 @@
 
 Thank you for your interest in MECP. This project saves lives by enabling cross-language communication over mesh networks. Every contribution matters.
 
-This repository holds the **protocol**, **language packs**, and **web-ui** site/web-tool strings. Client implementations are listed under [Known implementations](README.md#known-implementations) in the README.
+This repository holds the **protocol**, **language packs**, **web-ui** site/web-tool strings, and the JavaScript **reference** decoder in [`packages/mecp`](packages/mecp). The spec remains authoritative; the codec is optional for clients. Client implementations are listed under [Known implementations](README.md#known-implementations) in the README.
 
 ## How to Contribute
 
@@ -33,7 +33,7 @@ MECP codes are permanent. A code once assigned never changes meaning. This is by
 
 ### Changing the Protocol
 
-The normative wire format lives in [`SPEC.md`](SPEC.md). Design rationale lives in [`MECP_Comprehensive_Brief.md`](MECP_Comprehensive_Brief.md). For the full extender path, see [`docs/EXTENDING.md`](docs/EXTENDING.md). Changes require:
+The normative wire format lives in [`SPEC.md`](SPEC.md). Design rationale lives in [`MECP_Comprehensive_Brief.md`](MECP_Comprehensive_Brief.md). For the full extender path, see [`docs/EXTENDING.md`](docs/EXTENDING.md). A protocol change that affects decode, encode, patterns, or the 200-byte encoder limit MUST also update [`packages/mecp`](packages/mecp); `npm run validate` fails if the frozen codec drifts from [`SPEC.md`](SPEC.md) or [`freetext/patterns.json`](freetext/patterns.json). Changes require:
 
 1. **New vocabulary MUST be ASCII** and either inherited from GMDSS/SMCP or justified in a new ADR under [`docs/adr/`](docs/adr/).
 2. **No localised token may appear in normative text.** Localised input is freetext; recognition is a local alias, not the protocol.
@@ -79,7 +79,7 @@ Maintainers cut from GitHub Actions — no manual version edits, tags, or releas
 
 1. Land protocol / language / freetext PRs on `main` with notes under `## [Unreleased]` in [`CHANGELOG.md`](CHANGELOG.md). Mark decode/protocol behaviour changes as a list bullet `- **Meaning change:** …` (or `- **Meaning change to a field already in use:** …`). Mid-line mentions of the marker do not count.
 2. Actions → **Cut release** → enter the next semver (e.g. `1.5.0`).
-3. The workflow bumps `package.json` / lock / brief and [`SPEC.md`](SPEC.md) versions, folds Unreleased into that version, stamps [`freetext/manifest.json`](freetext/manifest.json) (including `meaningChanges`), runs `npm run validate`, pushes `release/vX.Y.Z`, runs `validate` on that commit, reports a `validate` commit status, fast-forwards `main`, tags `vX.Y.Z`, creates the GitHub Release, and uploads `freetext-conformance-vX.Y.Z.zip`.
+3. The workflow bumps `package.json` / lock / brief, [`SPEC.md`](SPEC.md), and [`packages/mecp`](packages/mecp) versions, folds Unreleased into that version, stamps [`freetext/manifest.json`](freetext/manifest.json) (including `meaningChanges`), runs `npm run validate`, pushes `release/vX.Y.Z`, runs `validate` on that commit, reports a `validate` commit status, fast-forwards `main`, tags `vX.Y.Z`, creates the GitHub Release, uploads `freetext-conformance-vX.Y.Z.zip`, and publishes `@mecp/mecp@X.Y.Z`.
 
 Refuse to cut if Unreleased is empty or the tag already exists. If Unreleased contains any meaning-change list bullet, refuse a **patch-only** bump (e.g. `1.4.1` → `1.4.2`) — cut a minor or major so `protocolVersion` and `manifest.meaningChanges` signal the decode change to implementers.
 
@@ -91,3 +91,4 @@ This project follows the [Contributor Covenant](CODE_OF_CONDUCT.md). Be kind. Th
 
 - Protocol specification: CC0 (public domain)
 - Language packs (`languages/`) and site/web-tool UI strings (`web-ui/`): CC BY 4.0
+- JavaScript reference codec (`packages/mecp`): MIT
