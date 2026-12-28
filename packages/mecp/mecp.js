@@ -110,7 +110,6 @@ const DECODE_ORDER = patterns.decodeOrder;
 const B_CLASS = frozenBoundaryClass;
 const B_ONE = new RegExp(`^${B_CLASS}$`);
 
-const TRAILING_DECODE_SPACE = /[\t \u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]+$/;
 const FORBIDDEN_BREAK = /[\n\f\r\u0085\u2028\u2029]/;
 const FORBIDDEN_ENCODE = /[\n\f\r\u0085\u2028\u2029\uFEFF]/;
 const CODE_RE = /^[A-Z][0-9]{2}$/;
@@ -135,7 +134,9 @@ function stripTrailingLineEnding(input) {
 }
 
 function trimTrailingDecodeSpace(input) {
-  return input.replace(TRAILING_DECODE_SPACE, '');
+  let end = input.length;
+  while (end > 0 && isDecodeSpace(input[end - 1])) end -= 1;
+  return input.slice(0, end);
 }
 
 function isCodeAt(text, index) {
