@@ -819,6 +819,27 @@
     "canonical": "MECP/2/R03 1h30min"
   },
   {
+    "title": "Duration: a whole hour is canonical Nh",
+    "input": "MECP/2/R03 1h",
+    "expect": { "duration": 60 },
+    "message": { "severity": 2, "codes": ["R03"], "freetext": "" },
+    "canonical": "MECP/2/R03 1h"
+  },
+  {
+    "title": "Duration: minutes above 60 that are not a whole hour are canonical NhMmin",
+    "input": "MECP/2/R03 61min",
+    "expect": { "duration": 61 },
+    "message": { "severity": 2, "codes": ["R03"], "freetext": "" },
+    "canonical": "MECP/2/R03 1h1min"
+  },
+  {
+    "title": "Duration: a whole day is canonical Nd",
+    "input": "MECP/2/R03 1d",
+    "expect": { "duration": 1440 },
+    "message": { "severity": 2, "codes": ["R03"], "freetext": "" },
+    "canonical": "MECP/2/R03 1d"
+  },
+  {
     "title": "Duration: a space between the number and the unit is accepted",
     "input": "MECP/2/R03 2 h",
     "expect": { "duration": 120 },

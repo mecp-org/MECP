@@ -66,4 +66,5 @@ export type EncodeResult =
 export function decode(input: string): DecodeResult | null;
 export function encode(fields: EncodeFields, limit?: number): EncodeResult;
 export function canonical(input: string): string | null;
+export function canonicalDuration(minutes: number): string | null;
 export function utf8Bytes(text: string): number;

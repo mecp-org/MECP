@@ -487,7 +487,9 @@ const CANONICAL_COORDINATE = new Intl.NumberFormat('en-US', {
   signDisplay: 'negative',
 });
 
-function canonicalDuration(minutes) {
+/** §6.6 duration form of a whole number of minutes, 1 or more: `90` → `1h30min`. Returns null otherwise. */
+export function canonicalDuration(minutes) {
+  if (!Number.isInteger(minutes) || minutes < 1) return null;
   if (minutes % 1440 === 0) return `${minutes / 1440}d`;
   if (minutes % 60 === 0) return `${minutes / 60}h`;
   if (minutes > 60) return `${Math.floor(minutes / 60)}h${minutes % 60}min`;
