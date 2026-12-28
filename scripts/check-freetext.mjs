@@ -17,7 +17,7 @@
  *   re-encodes to itself; asserts decodeOrder matches §6.1 rule 5 text
  * - Checks canonicalDuration against each decoded duration token, and that it returns null
  *   unless minutes is a whole number, 1 or more
- * - Checks that require('@mecp/mecp') loads the same module, for CommonJS consumers
+ * - When require(esm) is enabled, checks that require('@mecp/mecp') loads the same module
  */
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -244,12 +244,14 @@ function runSuite() {
       errors.push(`canonicalDuration(${shown}) is ${JSON.stringify(got)}, expected null`);
     }
   }
-  try {
-    if (createRequire(import.meta.url)('@mecp/mecp').decode !== decode) {
-      errors.push("require('@mecp/mecp') does not load packages/mecp/mecp.js");
+  if (process.features.require_module) {
+    try {
+      if (createRequire(import.meta.url)('@mecp/mecp').decode !== decode) {
+        errors.push("require('@mecp/mecp') does not load packages/mecp/mecp.js");
+      }
+    } catch (error) {
+      errors.push(`require('@mecp/mecp') throws: ${error.message}`);
     }
-  } catch (error) {
-    errors.push(`require('@mecp/mecp') throws: ${error.message}`);
   }
   if (!deepEqual(frozenPatterns, patterns)) {
     errors.push('packages/mecp frozenPatterns !== freetext/patterns.json');
