@@ -43,7 +43,7 @@ The decode separators are the §6.6 whitespace set: tab, space, U+00A0, U+1680, 
 
 **Encoders.** An encoder MUST NOT emit a non-conforming message: it MUST NOT emit forbidden line-break characters, a byte-order mark, or more than 200 UTF-8 bytes. Encoders MUST count bytes. If structured input would exceed 200 bytes, the encoder MUST refuse to produce a transmittable string, or MAY truncate freetext only; when truncating, it MUST NOT split a UTF-8 sequence or a grapheme cluster. Returning an oversized string with a warning is conforming only if that string is not transmitted.
 
-**Decoders.** Decoders MUST NOT reject a message solely because it exceeds 200 bytes. Decoders SHOULD replace an invalid UTF-8 sequence with U+FFFD rather than rejecting the message. Test vectors longer than 200 bytes are valid for encoder conformance; on decode, an otherwise well-formed oversize input SHOULD still parse.
+**Decoders.** Decoders MUST NOT reject a message solely because it exceeds 200 bytes. Decoders SHOULD replace an invalid UTF-8 sequence with U+FFFD rather than rejecting the message. Test vectors longer than 200 bytes are valid for encoder conformance; on decode, an otherwise well-formed oversize input SHOULD still parse. An oversize parse is not required to retain more codes, or more freetext, than the decoder can store.
 
 #### Prefix
 Identifies this as an MECP-formatted message (5 bytes).
