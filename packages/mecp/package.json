@@ -1,6 +1,6 @@
 {
   "name": "@mecp/mecp",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "description": "Non-normative MECP reference decoder and encoder",
   "type": "module",
   "license": "MIT",

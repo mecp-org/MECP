@@ -1,6 +1,6 @@
 {
   "name": "mecp",
-  "version": "1.6.0",
+  "version": "1.6.1",
   "private": true,
   "description": "MECP protocol specification, language packs, web-ui strings, and JavaScript reference codec",
   "workspaces": [

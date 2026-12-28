@@ -6,7 +6,7 @@
  * match SPEC.md and freetext/patterns.json.
  */
 
-export const protocolVersion = '1.6.0';
+export const protocolVersion = '1.6.1';
 export const maxMessageBytes = 200;
 
 export const frozenPatterns = {
