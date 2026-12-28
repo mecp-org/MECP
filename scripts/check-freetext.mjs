@@ -15,6 +15,8 @@
  * - Encodes each case's message and expect in §6.6 canonical form and checks it matches canonical;
  *   checks canonical decodes to the same codes and values as the input (GPS may lawfully round per §6.6) and
  *   re-encodes to itself; asserts decodeOrder matches §6.1 rule 5 text
+ * - Checks canonicalDuration against each decoded duration token, and that it returns null
+ *   unless minutes is a whole number, 1 or more
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -233,6 +235,13 @@ function runSuite() {
   }
 
   const errors = [];
+  for (const minutes of [0, -1, 1.5, NaN, null, '90']) {
+    const got = canonicalDuration(minutes);
+    if (got !== null) {
+      const shown = Number.isNaN(minutes) ? 'NaN' : JSON.stringify(minutes);
+      errors.push(`canonicalDuration(${shown}) is ${JSON.stringify(got)}, expected null`);
+    }
+  }
   if (!deepEqual(frozenPatterns, patterns)) {
     errors.push('packages/mecp frozenPatterns !== freetext/patterns.json');
   }
