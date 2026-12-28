@@ -49,11 +49,12 @@ jobs:
             exit 1
           fi
           if gh release view "v${VERSION}" >/dev/null 2>&1; then
-            if npm view "@mecp/mecp@${VERSION}" version >/dev/null 2>&1; then
-              echo "GitHub Release v${VERSION} and @mecp/mecp@${VERSION} already exist"
+            LATEST=$(npm view @mecp/mecp dist-tags.latest 2>/dev/null || true)
+            if npm view "@mecp/mecp@${VERSION}" version >/dev/null 2>&1 && [[ "$LATEST" == "$VERSION" ]]; then
+              echo "GitHub Release v${VERSION} and @mecp/mecp@${VERSION} already exist as latest"
               exit 1
             fi
-            echo "GitHub Release v${VERSION} already exists but @mecp/mecp@${VERSION} is unpublished — resuming npm publish"
+            echo "GitHub Release v${VERSION} already exists — resuming npm publish and latest tag"
           elif git rev-parse "v${VERSION}" >/dev/null 2>&1; then
             echo "Tag v${VERSION} already exists but no GitHub Release — resuming publish"
           fi
@@ -204,9 +205,36 @@ jobs:
           set -euo pipefail
           if npm view "@mecp/mecp@${VERSION}" version >/dev/null 2>&1; then
             echo "@mecp/mecp@${VERSION} already published"
-            exit 0
+          else
+            git fetch origin "v${VERSION}"
+            git checkout "v${VERSION}"
+            npm ci
+            # npm holds a new version for publish-time scanning. A concurrent
+            # placeholder publish can move latest while that scan is running.
+            # A retry during that scan can also return 409; wait for the registry.
+            if ! npm publish -w @mecp/mecp --access public --tag latest; then
+              echo "npm publish exited non-zero; waiting to see whether the registry accepted ${VERSION}"
+            fi
           fi
-          git fetch origin "v${VERSION}"
-          git checkout "v${VERSION}"
-          npm ci
-          npm publish -w @mecp/mecp --access public
+
+          echo "Waiting for npm to serve @mecp/mecp@${VERSION}…"
+          visible=0
+          for _ in $(seq 1 80); do
+            if npm view "@mecp/mecp@${VERSION}" version >/dev/null 2>&1; then
+              visible=1
+              break
+            fi
+            sleep 15
+          done
+          if [[ "$visible" -ne 1 ]]; then
+            echo "@mecp/mecp@${VERSION} is still not visible on the registry"
+            exit 1
+          fi
+
+          npm dist-tag add "@mecp/mecp@${VERSION}" latest
+          LATEST=$(npm view @mecp/mecp dist-tags.latest)
+          if [[ "$LATEST" != "$VERSION" ]]; then
+            echo "dist-tags.latest is ${LATEST}, expected ${VERSION}"
+            exit 1
+          fi
+          echo "@mecp/mecp@${VERSION} is latest"

@@ -12,7 +12,7 @@ The wire format in [`SPEC.md`](https://github.com/mecp-org/MECP/blob/main/SPEC.m
 npm install @mecp/mecp@X.Y.Z
 ```
 
-Use the version that matches the protocol release you claim. The first published codec is `@mecp/mecp@1.6.1`. Do not depend on `@mecp/mecp@0.0.0`; that placeholder has no codec.
+Use the version that matches the protocol release you claim. Cut release publishes that version as `latest`. Do not depend on `@mecp/mecp@0.0.0` or `@mecp/mecp@0.0.1`; those placeholders have no codec.
 
 ## Use
 

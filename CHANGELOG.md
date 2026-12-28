@@ -4,6 +4,9 @@ All notable changes to MECP will be documented in this file.
 
 ## [Unreleased]
 
+### Infrastructure
+- Cut release publishes `@mecp/mecp` as `latest` and reasserts that tag after npm's publish-time scan
+
 ---
 
 ## [1.6.1] - 2026-12-28
