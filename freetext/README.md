@@ -46,7 +46,7 @@ Each element of `tests.json` is:
 - `title` — what the case checks.
 - `input` — full MECP wire string.
 - `expect` — the whole decode of `input`, keyed by convention (`appDesignator`, `gps`, `timestamp`, `language`, `callsign`, `reference`, `pax`, `duration`). An absent key or a `null` value means that convention does not decode, so compare every convention, not only the keys listed. A decoder that exposes only some conventions ([§6.1 rule 5](../SPEC.md#61-message-format)) compares only those. `expect: null` means `input` is not an MECP message.
-- `message` — the rest of the decode of `input`: `severity` (integer), `codes` in message order, and `freetext`, the remaining freetext of [§6.6](../SPEC.md#66-canonical-form) rule 3 (`""` if none). `null` if `input` is not an MECP message.
+- `message` — the rest of the decode of `input`: `severity` (integer), `codes` in message order, and `freetext`, the remaining freetext of [§6.6](../SPEC.md#66-canonical-form) rule 3 (`""` if none). `null` if `input` is not an MECP message. `message.codes` is the full decode of that case. An oversize parse does not by itself require unbounded storage ([§6.1](../SPEC.md#61-message-format)).
 - `canonical` — the [§6.6](../SPEC.md#66-canonical-form) canonical form of `input`, or `null` if it is not an MECP message. An encoder given `message` and `expect` emits `canonical`. For GPS, that path formats `expect.gps` numbers per §6.6 (6 fractional digits, half away from zero); canonicalizing an `input` string still rounds the coordinates as written on the wire.
 
 Decoded values:
