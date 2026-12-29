@@ -5,12 +5,12 @@ All notable changes to MECP will be documented in this file.
 ## [Unreleased]
 
 ### Protocol
-- **Meaning change:** §6.1 rule 10: person count and duration are capped at 2147483647, a duration after conversion to minutes. A larger value still matches, claims its token and decodes as the cap; an encoder MUST NOT emit one. `tests.json` adds an oversized count before `4pax`, an oversized count before a spaced `pax` under `R03`, and a day count above the cap only in minutes
+- **Meaning change:** §6.1 rule 10: person count and duration are capped at 2147483647, a duration after conversion to minutes. A larger value still matches, claims its token and decodes as the cap; an encoder MUST NOT emit one. `tests.json` adds an oversized count before `4pax`, an oversized count before a spaced `pax` under `R03`, a day count above the cap only in minutes, a count and a duration too long for a 64-bit integer, and a day count whose minutes overflow one. `patterns.json` carries the cap as `pax.limits.cap` and `duration.limits.capMinutes`
 - §6.1 rules 2, 5 and 7: a decoder MAY expose or render only some conventions, but MUST still apply every convention before the last one it decodes, in rule 5 order, claiming each successful match. `tests.json` adds a person count and a duration after a claimed app designator, language hint and reference, and a colon clock after a claimed app designator and reference
 
 ### Infrastructure
 - Cut release publishes `@mecp/mecp` as `latest` and reasserts that tag after npm's publish-time scan
-- `@mecp/mecp` exports `canonicalDuration(minutes)`, the §6.6 duration form, so clients can show a decoded duration without their own copy. It returns `null` unless `minutes` is a whole number, 1 or more
+- `@mecp/mecp` exports `canonicalDuration(minutes)`, the §6.6 duration form, so clients can show a decoded duration without their own copy. It returns `null` unless `minutes` is a whole number from 1 to 2147483647
 - Add `tests.json` vectors for canonical durations `1h`, `1h1min`, and `1d`
 - `@mecp/mecp` exports a `default` condition, so CommonJS consumers such as Playwright and Jest can `require` it
 - Replace the 800-code oversize `tests.json` vector with a 16-code envelope case. The suite no longer requires a decoder to retain every code of an oversize many-codes input; §6.1 still says an oversize decode SHOULD parse ([#128](https://github.com/mecp-org/MECP/issues/128))

@@ -735,6 +735,27 @@
     "canonical": "MECP/2/R03 35791394h7min"
   },
   {
+    "title": "Duration: a duration too long for a 64-bit integer decodes as the cap",
+    "input": "MECP/2/R03 99999999999999999999999min",
+    "expect": { "duration": 2147483647 },
+    "message": { "severity": 2, "codes": ["R03"], "freetext": "" },
+    "canonical": "MECP/2/R03 35791394h7min"
+  },
+  {
+    "title": "Duration: a day count whose minutes overflow a 64-bit integer decodes as the cap",
+    "input": "MECP/2/R03 12810238940076078d",
+    "expect": { "duration": 2147483647 },
+    "message": { "severity": 2, "codes": ["R03"], "freetext": "" },
+    "canonical": "MECP/2/R03 35791394h7min"
+  },
+  {
+    "title": "Person count: a count too long for a 64-bit integer decodes as the cap",
+    "input": "MECP/1/S01 99999999999999999999999pax",
+    "expect": { "pax": 2147483647 },
+    "message": { "severity": 1, "codes": ["S01"], "freetext": "" },
+    "canonical": "MECP/1/S01 2147483647pax"
+  },
+  {
     "title": "Person count: a count above the cap decodes as the cap and claims its token",
     "input": "MECP/1/S01 3000000000pax 4pax",
     "expect": { "pax": 2147483647 },
