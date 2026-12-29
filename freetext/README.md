@@ -59,8 +59,10 @@ Decoded values:
 | `language` | string, lowercase, `_` → `-` | `@DE_at` → `de-at` |
 | `callsign` | string, uppercase; empty `/` segments not decoded | `~ok1abc` → `OK1ABC`; `~/OK1ABC` → not decoded |
 | `reference` | string, lowercase, each run of `_`/`-` → one `-`; leading/trailing `-` not decoded | `#Base_Camp` → `base-camp`, `#day--2` → `day-2`; `#_hut` → not decoded |
-| `pax` | integer | `04pax` → `4` |
-| `duration` | integer minutes | `2h` → `120` |
+| `pax` | integer, capped at 2147483647 | `04pax` → `4` |
+| `duration` | integer minutes, capped at 2147483647 | `2h` → `120` |
+
+`patterns.json` gives that cap as `pax.limits.cap` and `duration.limits.capMinutes`. Unlike limits such as the GPS bounds or `minMinutes`, a cap does not make a match fail on decode: a larger value still matches and decodes as the cap ([§6.1 rule 10](../SPEC.md#61-message-format)). An encoder MUST NOT emit a value above the cap.
 
 Assert `manifest.schemaVersion` is a version your runner understands before looping cases. When the case shape changes, MECP bumps `schemaVersion` in the next cut-release. Validate `tests.json` against [`schema.json`](schema.json) so absent-key / `null` / value-shape rules are machine-checkable rather than harness comments only.
 

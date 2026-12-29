@@ -16,7 +16,7 @@
  *   checks canonical decodes to the same codes and values as the input (GPS may lawfully round per §6.6) and
  *   re-encodes to itself; asserts decodeOrder matches §6.1 rule 5 text
  * - Checks canonicalDuration against each decoded duration token, and that it returns null
- *   unless minutes is a whole number, 1 or more
+ *   unless minutes is a whole number from 1 to duration.limits.capMinutes
  * - When require(esm) is enabled, checks that require('@mecp/mecp') loads the same module
  */
 import { readFileSync } from 'node:fs';
@@ -237,7 +237,7 @@ function runSuite() {
   }
 
   const errors = [];
-  for (const minutes of [0, -1, 1.5, NaN, null, '90']) {
+  for (const minutes of [0, -1, 1.5, NaN, null, '90', patterns.duration?.limits?.capMinutes + 1, 1e25]) {
     const got = canonicalDuration(minutes);
     if (got !== null) {
       const shown = Number.isNaN(minutes) ? 'NaN' : JSON.stringify(minutes);

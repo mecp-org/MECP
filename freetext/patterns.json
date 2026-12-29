@@ -20,7 +20,8 @@
     "limits": {
       "rejectDecimalFraction": true,
       "rejectColonClockMinutes": true,
-      "includeLeadingZerosInGuards": true
+      "includeLeadingZerosInGuards": true,
+      "cap": 2147483647
     }
   },
   "gps": {
@@ -73,6 +74,7 @@
     "decodeKinds": ["hm", "h", "min", "d", "bare"],
     "limits": {
       "minMinutes": 1,
+      "capMinutes": 2147483647,
       "rejectDecimalFraction": true,
       "rejectColonClockMinutes": true,
       "bareRejectsGroup2": true,

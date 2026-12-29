@@ -31,7 +31,8 @@ export const frozenPatterns = {
     "limits": {
       "rejectDecimalFraction": true,
       "rejectColonClockMinutes": true,
-      "includeLeadingZerosInGuards": true
+      "includeLeadingZerosInGuards": true,
+      "cap": 2147483647
     }
   },
   "gps": {
@@ -84,6 +85,7 @@ export const frozenPatterns = {
     "decodeKinds": ["hm", "h", "min", "d", "bare"],
     "limits": {
       "minMinutes": 1,
+      "capMinutes": 2147483647,
       "rejectDecimalFraction": true,
       "rejectColonClockMinutes": true,
       "bareRejectsGroup2": true,
@@ -396,7 +398,7 @@ function decodeConvention(name, freetext, codes, claimed) {
     });
     if (!best) return null;
     return {
-      value: { duration: toMinutes(best.kind, best.m) },
+      value: { duration: Math.min(toMinutes(best.kind, best.m), limits.capMinutes) },
       lo: best.m.tokenLo,
       hi: best.m.tokenHi,
     };
@@ -418,7 +420,7 @@ function decodeConvention(name, freetext, codes, claimed) {
   if (name === 'timestamp') {
     value = { timestamp: `${String(Number(m[1])).padStart(2, '0')}:${m[2]}` };
   } else if (name === 'pax') {
-    value = { pax: Number(m[1]) };
+    value = { pax: Math.min(Number(m[1]), spec.limits.cap) };
   } else if (name === 'gps') {
     value = { gps: { lat: Number(m[1]), lon: Number(m[2]) } };
   } else if (name === 'language') {
@@ -500,9 +502,9 @@ function canonicalCoordinate(value) {
   return text === '-0.0' ? '0.0' : text;
 }
 
-/** §6.6 duration form of a whole number of minutes, 1 or more: `90` → `1h30min`. Returns null otherwise. */
+/** §6.6 duration form of a whole number of minutes, 1 to the §6.1 rule 10 cap: `90` → `1h30min`. Returns null otherwise. */
 export function canonicalDuration(minutes) {
-  if (!Number.isInteger(minutes) || minutes < 1) return null;
+  if (!Number.isInteger(minutes) || minutes < 1 || minutes > patterns.duration.limits.capMinutes) return null;
   if (minutes % 1440 === 0) return `${minutes / 1440}d`;
   if (minutes % 60 === 0) return `${minutes / 60}h`;
   if (minutes > 60) return `${Math.floor(minutes / 60)}h${minutes % 60}min`;
@@ -677,14 +679,16 @@ export function encode(fields = {}, limit = maxMessageBytes) {
   }
   if (fields.pax != null && fields.pax !== '') {
     const pax = Number(fields.pax);
-    if (!Number.isInteger(pax) || pax < 1) return fail('Person count must be a whole number, 1 or more.');
+    if (!Number.isInteger(pax) || pax < 1 || pax > patterns.pax.limits.cap) {
+      return fail(`Person count must be a whole number from 1 to ${patterns.pax.limits.cap}.`);
+    }
     conventions.pax = pax;
   }
   if (fields.duration != null && fields.duration !== '') {
     const duration = Number(fields.duration);
     if (!codes.includes('R03')) return fail('A duration needs the R03 code.');
-    if (!Number.isInteger(duration) || duration < 1) {
-      return fail('Duration must be a whole number of minutes, 1 or more.');
+    if (!Number.isInteger(duration) || duration < 1 || duration > patterns.duration.limits.capMinutes) {
+      return fail(`Duration must be a whole number of minutes from 1 to ${patterns.duration.limits.capMinutes}.`);
     }
     conventions.duration = duration;
   }
