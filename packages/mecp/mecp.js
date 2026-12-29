@@ -31,7 +31,8 @@ export const frozenPatterns = {
     "limits": {
       "rejectDecimalFraction": true,
       "rejectColonClockMinutes": true,
-      "includeLeadingZerosInGuards": true
+      "includeLeadingZerosInGuards": true,
+      "max": 2147483647
     }
   },
   "gps": {
@@ -84,6 +85,7 @@ export const frozenPatterns = {
     "decodeKinds": ["hm", "h", "min", "d", "bare"],
     "limits": {
       "minMinutes": 1,
+      "maxMinutes": 2147483647,
       "rejectDecimalFraction": true,
       "rejectColonClockMinutes": true,
       "bareRejectsGroup2": true,
@@ -396,7 +398,7 @@ function decodeConvention(name, freetext, codes, claimed) {
     });
     if (!best) return null;
     return {
-      value: { duration: toMinutes(best.kind, best.m) },
+      value: { duration: Math.min(toMinutes(best.kind, best.m), limits.maxMinutes) },
       lo: best.m.tokenLo,
       hi: best.m.tokenHi,
     };
@@ -418,7 +420,7 @@ function decodeConvention(name, freetext, codes, claimed) {
   if (name === 'timestamp') {
     value = { timestamp: `${String(Number(m[1])).padStart(2, '0')}:${m[2]}` };
   } else if (name === 'pax') {
-    value = { pax: Number(m[1]) };
+    value = { pax: Math.min(Number(m[1]), spec.limits.max) };
   } else if (name === 'gps') {
     value = { gps: { lat: Number(m[1]), lon: Number(m[2]) } };
   } else if (name === 'language') {
@@ -677,14 +679,16 @@ export function encode(fields = {}, limit = maxMessageBytes) {
   }
   if (fields.pax != null && fields.pax !== '') {
     const pax = Number(fields.pax);
-    if (!Number.isInteger(pax) || pax < 1) return fail('Person count must be a whole number, 1 or more.');
+    if (!Number.isInteger(pax) || pax < 1 || pax > patterns.pax.limits.max) {
+      return fail(`Person count must be a whole number from 1 to ${patterns.pax.limits.max}.`);
+    }
     conventions.pax = pax;
   }
   if (fields.duration != null && fields.duration !== '') {
     const duration = Number(fields.duration);
     if (!codes.includes('R03')) return fail('A duration needs the R03 code.');
-    if (!Number.isInteger(duration) || duration < 1) {
-      return fail('Duration must be a whole number of minutes, 1 or more.');
+    if (!Number.isInteger(duration) || duration < 1 || duration > patterns.duration.limits.maxMinutes) {
+      return fail(`Duration must be a whole number of minutes from 1 to ${patterns.duration.limits.maxMinutes}.`);
     }
     conventions.duration = duration;
   }
