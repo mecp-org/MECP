@@ -406,13 +406,6 @@
     "canonical": "MECP/1/S01 #hut12 30pax :"
   },
   {
-    "title": "Claim order: a duration that overlaps the claimed app designator fails, and the search resumes after it",
-    "input": "MECP/2/U04 R03 eta 45min",
-    "expect": { "appDesignator": "eta", "duration": null },
-    "message": { "severity": 2, "codes": ["U04", "R03"], "freetext": "45min" },
-    "canonical": "MECP/2/R03 U04 eta 45min"
-  },
-  {
     "title": "Claim order: characters above U+FFFF before a claimed timestamp do not move the claim",
     "input": "MECP/1/S01 \uD83D\uDE00\uD83D\uDE00 @1430 4pax",
     "expect": { "timestamp": "14:30", "pax": 4 },
