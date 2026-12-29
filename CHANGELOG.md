@@ -5,6 +5,7 @@ All notable changes to MECP will be documented in this file.
 ## [Unreleased]
 
 ### Protocol
+- §6.1 Decoders: a person count or duration too large to store MUST NOT fail the match or the message, SHOULD be stored as the largest value the decoder can hold, and need not agree across decoders
 - §6.1 rules 2, 5 and 7: a decoder MAY expose or render only some conventions, but MUST still apply every convention before the last one it decodes, in rule 5 order, claiming each successful match. `tests.json` adds a person count and a duration after a claimed app designator, language hint and reference, and a colon clock after a claimed app designator and reference
 
 ### Infrastructure
