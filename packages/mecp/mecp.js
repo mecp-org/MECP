@@ -145,6 +145,16 @@ function isCodeAt(text, index) {
   return index + 3 <= text.length && CODE_RE.test(text.slice(index, index + 3));
 }
 
+/** §6.1 Codes rule 6: first token after the encoder's intended codes, or '' if none. */
+function firstTokenAfterCodes(text, severity, codes) {
+  const prefix = `MECP/${severity}/${[...codes].sort().join(' ')}`;
+  if (text === prefix) return '';
+  if (!text.startsWith(`${prefix} `)) return '';
+  const rest = text.slice(prefix.length + 1);
+  const space = rest.indexOf(' ');
+  return space === -1 ? rest : rest.slice(0, space);
+}
+
 /**
  * §6.1 envelope, parsed with a loop so a long oversize decode cannot overflow
  * the stack the way a nested-repetition regex can.
@@ -634,7 +644,8 @@ function timestampToWire(value) {
 /**
  * Compose a canonical message from structured fields.
  * Remaining freetext is the caller's prose after conventions have been pulled out.
- * Refuses non-conforming output and any string over `limit` bytes (default 200).
+ * Refuses non-conforming output, freetext whose first token after the codes would
+ * be a code, and any string over `limit` bytes (default 200).
  * Callers must transmit `text` only when `ok` is true.
  */
 export function encode(fields = {}, limit = maxMessageBytes) {
@@ -706,6 +717,10 @@ export function encode(fields = {}, limit = maxMessageBytes) {
   }
 
   const text = encodeMessage({ severity, codes, freetext }, conventions);
+  const postCode = firstTokenAfterCodes(text, severity, codes);
+  if (CODE_RE.test(postCode)) {
+    return fail(`Freetext must not start with the code-shaped token ${postCode}.`);
+  }
   if (FORBIDDEN_ENCODE.test(text)) return fail('Encoder produced a non-conforming message.');
   if (!new RegExp(patterns.message.encode).test(text)) return fail('Encoder produced a non-conforming message.');
   const bytes = utf8Bytes(text);

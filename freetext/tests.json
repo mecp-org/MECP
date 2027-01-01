@@ -1337,6 +1337,62 @@
     "canonical": null
   },
   {
+    "title": "Message: a code-shaped first freetext token is still a code",
+    "input": "MECP/0/T01 I75 blocked",
+    "expect": {},
+    "message": { "severity": 0, "codes": ["T01", "I75"], "freetext": "blocked" },
+    "canonical": "MECP/0/I75 T01 blocked"
+  },
+  {
+    "title": "Message: an unknown B52 token is still a code",
+    "input": "MECP/0/M01 B52",
+    "expect": {},
+    "message": { "severity": 0, "codes": ["M01", "B52"], "freetext": "" },
+    "canonical": "MECP/0/B52 M01"
+  },
+  {
+    "title": "Message: a motorway ID that matches the code pattern is still a code",
+    "input": "MECP/0/T01 M25 blocked",
+    "expect": {},
+    "message": { "severity": 0, "codes": ["T01", "M25"], "freetext": "blocked" },
+    "canonical": "MECP/0/M25 T01 blocked"
+  },
+  {
+    "title": "Message: an assigned code after another code is still a code",
+    "input": "MECP/0/T01 B01 blocked",
+    "expect": {},
+    "message": { "severity": 0, "codes": ["T01", "B01"], "freetext": "blocked" },
+    "canonical": "MECP/0/B01 T01 blocked"
+  },
+  {
+    "title": "Message: a hyphenated highway ID stays freetext",
+    "input": "MECP/0/T01 I-75 blocked",
+    "expect": {},
+    "message": { "severity": 0, "codes": ["T01"], "freetext": "I-75 blocked" },
+    "canonical": "MECP/0/T01 I-75 blocked"
+  },
+  {
+    "title": "Message: a code-shaped token after other freetext stays freetext",
+    "input": "MECP/0/T01 blocked I75",
+    "expect": {},
+    "message": { "severity": 0, "codes": ["T01"], "freetext": "blocked I75" },
+    "canonical": "MECP/0/T01 blocked I75"
+  },
+  {
+    "title": "Message: a code-shaped prefix that is not a whole token stays freetext",
+    "input": "MECP/0/T01 I75blocked",
+    "expect": {},
+    "message": { "severity": 0, "codes": ["T01"], "freetext": "I75blocked" },
+    "canonical": "MECP/0/T01 I75blocked"
+  },
+  {
+    "title": "Message: a person count before a code-shaped token keeps that token in freetext",
+    "input": "MECP/0/T01 2pax I75 blocked",
+    "expect": { "pax": 2 },
+    "message": { "severity": 0, "codes": ["T01"], "freetext": "I75 blocked" },
+    "canonical": "MECP/0/T01 2pax I75 blocked"
+  },
+  {
     "title": "Message: a many-codes decode keeps every code in order",
     "input": "MECP/0/M01 B01 D01 P05 C09 R08 T04 W01 S01 L06 H03 X02 C01 R01 M07 C08",
     "expect": {},

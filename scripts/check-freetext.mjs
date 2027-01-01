@@ -17,6 +17,8 @@
  *   re-encodes to itself; asserts decodeOrder matches §6.1 rule 5 text
  * - Checks canonicalDuration against each decoded duration token, and that it returns null
  *   unless minutes is a whole number from 1 to duration.limits.capMinutes
+ * - Checks that encode() refuses structured freetext whose first token after the codes
+ *   would be a code, and still emits the legal rewrite and non-code-prefix forms
  * - When require(esm) is enabled, checks that require('@mecp/mecp') loads the same module
  */
 import { readFileSync } from 'node:fs';
@@ -30,6 +32,7 @@ import {
   decode,
   decodeEnvelope,
   decodeMessage,
+  encode,
   encodeCanonical,
   encodeMessage,
   frozenBoundaryClass,
@@ -348,6 +351,32 @@ function runSuite() {
     const again = encodeCanonical(t.canonical);
     if (again !== t.canonical) {
       errors.push(`${label}: canonical ${JSON.stringify(t.canonical)} is not stable, re-encodes to ${JSON.stringify(again)}`);
+    }
+  }
+
+  const encodeCases = [
+    { fields: { severity: 0, codes: ['T01'], freetext: 'I75 blocked' }, ok: false, token: 'I75' },
+    { fields: { severity: 0, codes: ['M01'], freetext: 'B52' }, ok: false, token: 'B52' },
+    { fields: { severity: 0, codes: ['T01'], freetext: 'M25 blocked' }, ok: false, token: 'M25' },
+    { fields: { severity: 0, codes: ['T01'], freetext: 'B01 blocked' }, ok: false, token: 'B01' },
+    { fields: { severity: 0, codes: ['T01'], freetext: 'I-75 blocked' }, ok: true, text: 'MECP/0/T01 I-75 blocked' },
+    { fields: { severity: 0, codes: ['T01'], freetext: 'blocked I75' }, ok: true, text: 'MECP/0/T01 blocked I75' },
+    { fields: { severity: 0, codes: ['T01'], freetext: 'I75blocked' }, ok: true, text: 'MECP/0/T01 I75blocked' },
+    {
+      fields: { severity: 0, codes: ['T01'], pax: 2, freetext: 'I75 blocked' },
+      ok: true,
+      text: 'MECP/0/T01 2pax I75 blocked',
+    },
+  ];
+  for (const t of encodeCases) {
+    const got = encode(t.fields);
+    const label = `encode ${JSON.stringify(t.fields)}`;
+    if (t.ok) {
+      if (!got.ok || got.text !== t.text) {
+        errors.push(`${label}: expected ${JSON.stringify(t.text)}, got ${JSON.stringify(got)}`);
+      }
+    } else if (got.ok || !String(got.error ?? '').includes(t.token)) {
+      errors.push(`${label}: expected refusal naming ${t.token}, got ${JSON.stringify(got)}`);
     }
   }
 

@@ -12,6 +12,7 @@
 6. **Show the exact message before it is sent,** with its size in UTF-8 bytes against the encoder limit (§6.1). Where the transport's packet is smaller, show that limit too.
 7. **Confirm a MAYDAY before it goes out,** or hand the finished line to the normal composer for the user to send.
 8. **Consider a one-button distress action** for untrained users that needs no code choice.
+9. **Do not let remaining prose start the post-code section with a code-shaped token.** Decode is greedy (§6.1 Codes rules 3–5), so `I75` after `T01` becomes a second code. Rewrite it (`I-75`) or put a non-code token first, such as `2pax`.
 
 ## Displaying a received message
 
