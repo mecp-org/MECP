@@ -15,6 +15,7 @@ All notable changes to MECP will be documented in this file.
 - `@mecp/mecp` exports `canonicalDuration(minutes)`, the §6.6 duration form, so clients can show a decoded duration without their own copy. It returns `null` unless `minutes` is a whole number from 1 to 2147483647
 - Add `tests.json` vectors for canonical durations `1h`, `1h1min`, and `1d`
 - `@mecp/mecp` exports a `default` condition, so CommonJS consumers such as Playwright and Jest can `require` it
+- `@mecp/mecp` `encode()` refuses an app designator without a `U` code, which it emitted as freetext: `appDesignator: 'a'` with `A00` gave `MECP/0/A00 a`
 - Add a `tests.json` vector for characters above U+FFFF before a claimed timestamp
 - Replace the 800-code oversize `tests.json` vector with a 16-code envelope case. The suite no longer requires a decoder to retain every code of an oversize many-codes input; §6.1 still says an oversize decode SHOULD parse ([#128](https://github.com/mecp-org/MECP/issues/128))
 
