@@ -1,10 +1,11 @@
 # MECP Specification
 
 **Version:** 1.6.1
+**Status:** Unreleased on `main`. This file includes changes listed under `[Unreleased]` in [`CHANGELOG.md`](CHANGELOG.md). The released wire format is [`SPEC.md` at `v1.6.1`](https://github.com/mecp-org/MECP/blob/v1.6.1/SPEC.md).
 **Normative:** This document is the authoritative wire format for MECP.
 **Codebook:** Shared code IDs and English text live in [`languages/en.json`](languages/en.json).
 **Rationale:** Design narrative lives in [`MECP_Comprehensive_Brief.md`](MECP_Comprehensive_Brief.md).
-**Citation:** Prefer `MECP v{semver} §{section}` (e.g. `MECP v1.5.0 §6.1 rule 4`). Section numbers are stable; older `S6…` / unversioned `§6…` refer to the same clauses at the cited release tag.
+**Citation:** Prefer `MECP v{semver} §{section}` (e.g. `MECP v1.6.1 §6.1 rule 4`). Section numbers are stable; older `S6…` / unversioned `§6…` refer to the same clauses at the cited release tag.
 
 ---
 

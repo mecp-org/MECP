@@ -10,6 +10,17 @@ const readJson = (path) => JSON.parse(readFileSync(join(ROOT, path), 'utf8'));
 const MESSAGE_RE = new RegExp(readJson('freetext/patterns.json').message.encode);
 const EN_CODES = Object.keys(readJson('languages/en.json').codes);
 const VERSION = readJson('package.json').version;
+const MEANING_CHANGE_BULLET = /^[ \t]*-[ \t]+\*\*Meaning change(?: to a field already in use)?:\*\*/m;
+
+function changelogUnreleasedHasMeaningChanges(changelog) {
+  const unreleased = changelog.match(/^## \[Unreleased\]\n([\s\S]*?)\n---\n+/m);
+  return Boolean(unreleased && MEANING_CHANGE_BULLET.test(unreleased[1]));
+}
+
+function statusLine(md) {
+  const match = md.match(/^\*\*Status:\*\* (.+)$/m);
+  return match ? match[1] : null;
+}
 
 /** Inline `MECP/...` spans and fenced lines; README fenced lines carry a gloss after 2+ spaces. */
 function extractMecpExamples(md) {
@@ -25,7 +36,9 @@ function main() {
   const brief = readFileSync(join(ROOT, 'MECP_Comprehensive_Brief.md'), 'utf8');
   const spec = readFileSync(join(ROOT, 'SPEC.md'), 'utf8');
   const readme = readFileSync(join(ROOT, 'README.md'), 'utf8');
+  const changelog = readFileSync(join(ROOT, 'CHANGELOG.md'), 'utf8');
   const errors = [];
+  const unreleasedMeaningChanges = changelogUnreleasedHasMeaningChanges(changelog);
 
   const categories = new Set(EN_CODES.map((c) => c[0]));
   if (!brief.includes(`**${EN_CODES.length} codes** across **${categories.size} categories**`)) {
@@ -36,6 +49,16 @@ function main() {
   }
   if (!brief.includes(`**Version:** ${VERSION}\n`)) {
     errors.push(`Brief version must match package.json (${VERSION})`);
+  }
+  for (const [label, text] of [['SPEC.md', spec], ['MECP_Comprehensive_Brief.md', brief]]) {
+    const status = statusLine(text);
+    if (!status) {
+      errors.push(`${label} must include a **Status:** line`);
+      continue;
+    }
+    if (unreleasedMeaningChanges && !/unreleased/i.test(status)) {
+      errors.push(`${label} Status must say unreleased while CHANGELOG Unreleased has meaning-change bullets`);
+    }
   }
 
   for (const heading of [

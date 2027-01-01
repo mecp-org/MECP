@@ -2,11 +2,12 @@
 ## A Comprehensive Briefing Document
 
 **Version:** 1.6.1
+**Status:** Unreleased on `main`. This file includes changes listed under `[Unreleased]` in [`CHANGELOG.md`](CHANGELOG.md). The released wire format is [`SPEC.md` at `v1.6.1`](https://github.com/mecp-org/MECP/blob/v1.6.1/SPEC.md).
 **Date:** December 2026
 **Repository:** [github.com/mecp-org/MECP](https://github.com/mecp-org/MECP) (protocol, language packs, and web-ui strings)
 **Implementations:** see the [README](README.md#known-implementations)
 **License:** CC0 (protocol) | CC BY 4.0 (translations) | GPLv3 (implementations in mecp-app)
-**Status:** Protocol, 21 language packs, and matching `web-ui/` strings published; see [Known implementations](README.md#known-implementations)
+**Publication:** Protocol, 21 language packs, and matching `web-ui/` strings published; see [Known implementations](README.md#known-implementations)
 
 ---
 

@@ -19,6 +19,9 @@ All notable changes to MECP will be documented in this file.
 - Add a `tests.json` vector for characters above U+FFFF before a claimed timestamp
 - Replace the 800-code oversize `tests.json` vector with a 16-code envelope case. The suite no longer requires a decoder to retain every code of an oversize many-codes input; §6.1 still says an oversize decode SHOULD parse ([#128](https://github.com/mecp-org/MECP/issues/128))
 
+### Docs
+- Refresh living docs for the v1.6.1 release: freetext pin and schemaVersion 3, citation and bug-report examples, and an unreleased Status banner on `main` so floating SPEC is not read as the tagged wire format ([#141](https://github.com/mecp-org/MECP/issues/141), [#142](https://github.com/mecp-org/MECP/issues/142), [#143](https://github.com/mecp-org/MECP/issues/143))
+
 ---
 
 ## [1.6.1] - 2026-12-28

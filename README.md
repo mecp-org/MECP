@@ -87,7 +87,7 @@ Czech, Dutch, English, Farsi, French, German, Italian, Japanese, Norwegian, Poli
 
 For recommended interface practice, see [Client UX guidelines](docs/CLIENT_UX.md).
 
-- **MeshCore Companion** — [edleeman17/meshcore-companion](https://github.com/edleeman17/meshcore-companion): self-hosted web app (PWA) and bridge for a MeshCore companion radio that decodes MECP into severity-coloured cards, composes MECP from a form with a one-packet byte check, and pushes MAYDAY/URGENT alerts; passes the MECP v1.5.0 decode and canonical vectors.
+- **MeshCore Companion** — [edleeman17/meshcore-companion](https://github.com/edleeman17/meshcore-companion): self-hosted web app (PWA) and bridge for a MeshCore companion radio that decodes MECP into severity-coloured cards, composes MECP from a form with a one-packet byte check, and pushes MAYDAY/URGENT alerts; this listing records that it passed the MECP v1.5.0 decode and canonical vectors.
 - **mesh-client** — [Colorado-Mesh/mesh-client](https://github.com/Colorado-Mesh/mesh-client): cross-platform Electron desktop client for Meshtastic, MeshCore, and Reticulum with MECP compose, decode, and incident handling.
 - **TAK bridge** — [Colorado-Mesh/meshcore-tak-bridge](https://github.com/Colorado-Mesh/meshcore-tak-bridge): Android bridge from a MeshCore companion radio to ATAK that surfaces inbound MECP messages in English and as severity-coloured map markers.
 - **REM** — [FreeTAKTeam/reticulum_mobile_emergency_management](https://github.com/FreeTAKTeam/reticulum_mobile_emergency_management): Android situational-awareness app for Reticulum mesh that uses MECP for events, household status, and cross-language field messaging.
@@ -97,7 +97,7 @@ For recommended interface practice, see [Client UX guidelines](docs/CLIENT_UX.md
 
 ## Protocol version
 
-See [Releases](https://github.com/mecp-org/MECP/releases) for the current protocol version. **Watch or subscribe to Releases** (GitHub → Watch → Custom → Releases) so you get notified when the protocol, language packs, or conformance suite change. Clients claim adherence by that version string (also the matching git tag, GitHub Release, and `version` field in `package.json`). The normative wire format lives in [`SPEC.md`](SPEC.md). Prefer citations of the form `MECP v{semver} §{section}` (e.g. `MECP v1.5.0 §6.1 rule 4`); older `S6…` / unversioned `§6…` refer to the same clauses at the cited release tag. Design rationale lives in [MECP_Comprehensive_Brief.md](MECP_Comprehensive_Brief.md).
+See [Releases](https://github.com/mecp-org/MECP/releases) for the current protocol version. **Watch or subscribe to Releases** (GitHub → Watch → Custom → Releases) so you get notified when the protocol, language packs, or conformance suite change. Clients claim adherence by that version string (also the matching git tag, GitHub Release, and `version` field in `package.json`). The normative wire format lives in [`SPEC.md`](SPEC.md). Floating `main` can include unreleased protocol text; pin a release tag for the released wire format. Prefer citations of the form `MECP v{semver} §{section}` (e.g. `MECP v1.6.1 §6.1 rule 4`); older `S6…` / unversioned `§6…` refer to the same clauses at the cited release tag. Design rationale lives in [MECP_Comprehensive_Brief.md](MECP_Comprehensive_Brief.md).
 
 ### Freetext conformance for implementers
 

@@ -47,7 +47,7 @@ When proposing a change:
 1. Open an issue first (e.g. "Add …") — never silently edit normative text in a feature PR.
 2. Link the issue and the ADR that governs the decision.
 3. Include the before/after message strings that must keep working.
-4. Prefer citations of the form `MECP v{semver} §{section}` (e.g. `MECP v1.5.0 §6.1 rule 4`).
+4. Prefer citations of the form `MECP v{semver} §{section}` (e.g. `MECP v1.6.1 §6.1 rule 4`).
 
 ### Bug Reports
 
@@ -55,7 +55,7 @@ Use the "Bug Report" issue template. Include:
 - What you expected to happen
 - What actually happened
 - The exact MECP string that caused the issue (if applicable)
-- MECP version (e.g. `1.5.0` or tag `v1.5.0`)
+- MECP version (e.g. `1.6.1` or tag `v1.6.1`)
 
 For bugs in a client implementation, open the issue against that project's repository (see [Known implementations](README.md#known-implementations)).
 
@@ -78,8 +78,8 @@ Add or tighten decode pins in [`freetext/tests.json`](freetext/tests.json) via a
 Maintainers cut from GitHub Actions — no manual version edits, tags, or release assets:
 
 1. Land protocol / language / freetext PRs on `main` with notes under `## [Unreleased]` in [`CHANGELOG.md`](CHANGELOG.md). Mark decode/protocol behaviour changes as a list bullet `- **Meaning change:** …` (or `- **Meaning change to a field already in use:** …`). Mid-line mentions of the marker do not count.
-2. Actions → **Cut release** → enter the next semver (e.g. `1.5.0`).
-3. The workflow bumps `package.json` / lock / brief, [`SPEC.md`](SPEC.md), and [`packages/mecp`](packages/mecp) versions, folds Unreleased into that version, stamps [`freetext/manifest.json`](freetext/manifest.json) (including `meaningChanges`), runs `npm run validate`, pushes `release/vX.Y.Z`, runs `validate` on that commit, reports a `validate` commit status, fast-forwards `main`, tags `vX.Y.Z`, creates the GitHub Release, uploads `freetext-conformance-vX.Y.Z.zip`, publishes `@mecp/mecp@X.Y.Z`, waits until npm serves that version, and sets `latest` to `X.Y.Z`.
+2. Actions → **Cut release** → enter the next semver (e.g. `1.7.0`).
+3. The workflow bumps `package.json` / lock / brief, [`SPEC.md`](SPEC.md), and [`packages/mecp`](packages/mecp) versions, marks SPEC and the brief as that released version, folds Unreleased into that version, stamps [`freetext/manifest.json`](freetext/manifest.json) (including `meaningChanges`) and the named pin in [`freetext/README.md`](freetext/README.md), runs `npm run validate`, pushes `release/vX.Y.Z`, runs `validate` on that commit, reports a `validate` commit status, fast-forwards `main`, tags `vX.Y.Z`, creates the GitHub Release, uploads `freetext-conformance-vX.Y.Z.zip`, publishes `@mecp/mecp@X.Y.Z`, waits until npm serves that version, and sets `latest` to `X.Y.Z`.
 
 Refuse to cut if Unreleased is empty or the tag already exists. If Unreleased contains any meaning-change list bullet, refuse a **patch-only** bump (e.g. `1.4.1` → `1.4.2`) — cut a minor or major so `protocolVersion` and `manifest.meaningChanges` signal the decode change to implementers.
 

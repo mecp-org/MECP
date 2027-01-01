@@ -4,7 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       version:
-        description: Semver to cut (e.g. 1.5.0)
+        description: Semver to cut (e.g. 1.7.0)
         required: true
         type: string
 
@@ -103,7 +103,7 @@ jobs:
           fi
 
           git checkout -B "$BRANCH"
-          git add package.json package-lock.json MECP_Comprehensive_Brief.md SPEC.md CHANGELOG.md freetext/manifest.json packages/mecp
+          git add package.json package-lock.json MECP_Comprehensive_Brief.md SPEC.md CHANGELOG.md freetext/manifest.json freetext/README.md packages/mecp
           if git diff --cached --quiet; then
             echo "No release file changes to commit (resume after partial cut)"
           else
