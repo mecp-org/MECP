@@ -1,6 +1,6 @@
 # Client UX guidelines
 
-**Non-normative.** These are recommended practices for composing and displaying MECP, drawn from a survey of eight clients as of MECP v1.5.0: mesh-client, TAK bridge, MeshCore One, Meshcore-Solo, wadamesh, REM, MeshCore Companion and SV8TTL LoRa Dash. No client follows all of them, and some only decode. [`SPEC.md`](../SPEC.md) defines the wire format; the interface is the client's choice.
+**Non-normative.** These are recommended practices for composing and displaying MECP, drawn from a survey of eight clients as of MECP v1.5.0: mesh-client, TAK bridge, MeshCore One, Meshcore-Solo, wadamesh, REM, MeshCore Companion and SV8TTL LoRa Dash. No client follows all of them, and some only decode. Later protocol rules in these guidelines follow the current spec. [`SPEC.md`](../SPEC.md) defines the wire format; the interface is the client's choice.
 
 ## Composing
 

@@ -25,9 +25,9 @@ https://raw.githubusercontent.com/mecp-org/MECP/vX.Y.Z/freetext/manifest.json
 Or download the release asset `freetext-conformance-vX.Y.Z.zip` from
 [Releases](https://github.com/mecp-org/MECP/releases). The zip includes the suite files above plus a `languages/` directory of every shipped language pack. `manifest.languagePacks` lists the SHA-256 of each pack so sync scripts can detect drift without diffing JSON.
 
-Do **not** pin floating `main` — new cases land there continuously and would break clients without a deliberate upgrade.
+Do **not** pin floating `main` — new cases land there continuously and would break clients without a deliberate upgrade. `main` may also contain extra unreleased cases beyond the tagged suite.
 
-The latest released tag is **v1.5.0**. That release still ships **schemaVersion 2** with a separate `canonical.json`. This tree on `main` is already **schemaVersion 3** (canonical on each `tests.json` case; no `canonical.json`); that shape ships in the next cut-release. Pin a release tag whose `manifest.schemaVersion` your runner supports.
+The latest released tag is **v1.6.1**. That release ships **schemaVersion 3**, with `canonical` on each `tests.json` case and no separate `canonical.json`. Pin `v1.6.1` or `freetext-conformance-v1.6.1.zip`, and pin a release tag whose `manifest.schemaVersion` your runner supports. Tags before **v1.6.0** shipped schemaVersion 2 with a separate `canonical.json`.
 
 ## Case shape (`schemaVersion` 3)
 
@@ -64,6 +64,8 @@ Decoded values:
 
 `patterns.json` gives that cap as `pax.limits.cap` and `duration.limits.capMinutes`. Unlike limits such as the GPS bounds or `minMinutes`, a cap does not make a match fail on decode: a larger value still matches and decodes as the cap ([§6.1 rule 10](../SPEC.md#61-message-format)). An encoder MUST NOT emit a value above the cap.
 
+This tree on `main` documents an unreleased pax/duration cap of 2147483647. Those cap notes and cases ship in the next cut. A **v1.6.1** pin does not include them.
+
 Assert `manifest.schemaVersion` is a version your runner understands before looping cases. When the case shape changes, MECP bumps `schemaVersion` in the next cut-release. Validate `tests.json` against [`schema.json`](schema.json) so absent-key / `null` / value-shape rules are machine-checkable rather than harness comments only.
 
 When syncing a new pin, read `manifest.meaningChanges`. If it is `true`, stop and review — decode behaviour changed in that `protocolVersion` (MECP does not ship meaning changes in patch-only cuts).
@@ -71,11 +73,11 @@ When syncing a new pin, read `manifest.meaningChanges`. If it is `true`, stop an
 ## Integrate in CI (sketch)
 
 ```bash
-VER=v1.5.0   # bump when you want new pins (v1.4.1 is the first tag with manifest.json)
+VER=v1.6.1   # bump when you want new pins (v1.4.1 is the first tag with manifest.json)
 BASE=https://raw.githubusercontent.com/mecp-org/MECP/${VER}/freetext
 curl -fsSL "$BASE/manifest.json" -o manifest.json
 curl -fsSL "$BASE/tests.json" -o tests.json
-# schemaVersion 2 releases also ship canonical.json; schemaVersion 3 puts canonical on each case.
+# Tags before v1.6.0 ship schemaVersion 2 and canonical.json; v1.6.0 and later put canonical on each case.
 # optional: curl -fsSL "$BASE/patterns.json" -o patterns.json
 
 # Your runner: for each case, decode input with your engine and compare to expect;

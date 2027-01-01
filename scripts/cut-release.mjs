@@ -97,6 +97,39 @@ function bumpBrief(ver) {
   bumpVersionLine('SPEC.md', ver, 'SPEC.md');
 }
 
+function stampReleaseStatus(rel, ver, label) {
+  const text = read(rel);
+  const next = text.replace(/^\*\*Status:\*\* .+$/m, `**Status:** Released \`v${ver}\`.`);
+  if (next === text) throw new Error(`Could not find **Status:** line in ${label}`);
+  write(rel, next);
+}
+
+function stampFreetextReadme(ver) {
+  const rel = 'freetext/README.md';
+  const tag = `v${ver}`;
+  let text = read(rel);
+  const replacements = [
+    [/The latest released tag is \*\*v[^*]+\*\*\./, `The latest released tag is **${tag}**.`],
+    [/Pin `v[^`]+` or `freetext-conformance-v[^`]+\.zip`/, `Pin \`${tag}\` or \`freetext-conformance-${tag}.zip\``],
+    [/^VER=v[^\s]+/m, `VER=${tag}`],
+  ];
+  for (const [pattern, replacement] of replacements) {
+    if (!pattern.test(text)) {
+      throw new Error(`Could not stamp ${rel} with ${tag}: missing ${pattern}`);
+    }
+    text = text.replace(pattern, replacement);
+  }
+  // The cap caveat is true only while that rule is unreleased on main.
+  text = text.replace(
+    /\nThis tree on `main` documents an unreleased pax\/duration cap of 2147483647\. Those cap notes and cases ship in the next cut\. A \*\*v[^*]+\*\* pin does not include them\.\n/,
+    '\n',
+  );
+  if (text.includes('unreleased pax/duration cap')) {
+    throw new Error(`Could not remove the unreleased cap caveat from ${rel}`);
+  }
+  write(rel, text);
+}
+
 /**
  * True when release notes include a decode/protocol meaning-change list bullet
  * (`- **Meaning change:**` or `- **Meaning change to a field already in use:**`).
@@ -254,8 +287,11 @@ bumpPackageJson(version);
 bumpPackageLock(version);
 bumpCodec(version);
 bumpBrief(version);
+stampReleaseStatus('SPEC.md', version, 'SPEC.md');
+stampReleaseStatus('MECP_Comprehensive_Brief.md', version, 'the brief');
 foldChangelog(version);
 stampManifest(version, schemaVersion, meaningChanges);
+stampFreetextReadme(version);
 const zipName = buildZip(version);
 
 console.log(

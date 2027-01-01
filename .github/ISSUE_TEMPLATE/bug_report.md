@@ -21,6 +21,6 @@ What you expected to happen.
 What actually happened.
 
 ## Context
-- MECP version: (e.g. 1.5.0 / v1.5.0)
+- MECP version: (e.g. 1.6.1 / v1.6.1)
 - Language pack (if applicable):
 - Where it is wrong: (`SPEC.md` §, brief section, `languages/xx.json` key, `web-ui/xx.json` key, or validation script)
