@@ -19,6 +19,7 @@
  *   unless minutes is a whole number from 1 to duration.limits.capMinutes
  * - Checks that encode() refuses structured freetext whose first token after the codes
  *   would be a code, and still emits the legal rewrite and non-code-prefix forms
+ * - Checks that encode() refuses an app designator without a U code
  * - When require(esm) is enabled, checks that require('@mecp/mecp') loads the same module
  */
 import { readFileSync } from 'node:fs';
@@ -367,6 +368,8 @@ function runSuite() {
       ok: true,
       text: 'MECP/0/T01 2pax I75 blocked',
     },
+    { fields: { severity: 0, codes: ['A00'], appDesignator: 'a' }, ok: false, token: 'U code' },
+    { fields: { severity: 0, codes: ['U04'], appDesignator: 'a' }, ok: true, text: 'MECP/0/U04 a' },
   ];
   for (const t of encodeCases) {
     const got = encode(t.fields);

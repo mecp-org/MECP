@@ -659,6 +659,7 @@ export function encode(fields = {}, limit = maxMessageBytes) {
   const conventions = {};
   if (fields.appDesignator != null && fields.appDesignator !== '') {
     const designator = String(fields.appDesignator);
+    if (!scopeApplies(patterns.appDesignator, codes)) return fail('An app designator needs a U code.');
     if (!/^[a-z][a-z0-9-]{0,31}$/.test(designator)) {
       return fail('App designator must be a lowercase letter, then letters, digits, or hyphens.');
     }
