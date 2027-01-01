@@ -84,7 +84,9 @@ codes, the **first freetext token** is the app designator:
 
 The encode alphabet **must start with a letter**, so it does not collide with the
 R03 bare-number duration (digits). `MECP/0/R03 U02 4` has no designator (`4`
-fails the pattern); `MECP/2/U04 rem …` does. Scope is only when a `U` code is
+fails the pattern); `MECP/2/U04 rem …` does. The designator `eta` is not
+reserved: after it is claimed, duration patterns 1–4 start after that token, so
+`MECP/2/R03 U04 eta 45min` keeps the 45 minutes. Scope is only when a `U` code is
 present, so ordinary leisure freetext is untouched.
 
 MECP does **not** maintain a registry of designator strings (`rem`, `mecp-app`,

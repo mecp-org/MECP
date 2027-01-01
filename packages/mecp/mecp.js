@@ -216,12 +216,13 @@ function group1Span(m) {
  * Find the first decode match that passes validate() and does not overlap claimed.
  * Wrapped as (?:^|B)(pattern)(?:B|$). On validation/overlap failure, resume after the
  * token (full match minus trailing B), per rule 6.
+ * startPos is an index into the original freetext; matching and claims stay on that string.
  */
-function firstValidMatch(pattern, freetext, validate, claimed) {
+function firstValidMatch(pattern, freetext, validate, claimed, startPos = 0) {
   const re = new RegExp(`(?:^|${B_CLASS})(?:${pattern})(?:${B_CLASS}|$)`);
   // §6.1 rule 6: to Additional Validation, a claimed character is a space.
   const unclaimed = freetext.split('').map((c, i) => (claimed.has(i) ? ' ' : c)).join('');
-  let pos = 0;
+  let pos = startPos;
   while (pos <= freetext.length) {
     const slice = freetext.slice(pos);
     const m = slice.match(re);
@@ -332,7 +333,7 @@ function scopeApplies(spec, codes) {
 }
 
 /** @returns {{ value: object, lo: number, hi: number } | null} */
-function decodeConvention(name, freetext, codes, claimed) {
+function decodeConvention(name, freetext, codes, claimed, priorClaims = []) {
   const spec = patterns[name];
   if (!spec) throw new Error(`unknown convention ${name}`);
   if (!scopeApplies(spec, codes)) return null;
@@ -350,11 +351,15 @@ function decodeConvention(name, freetext, codes, claimed) {
     if (!Array.isArray(kinds) || kinds.length !== spec.decode.length) {
       throw new Error('duration.decodeKinds must align 1:1 with duration.decode');
     }
+    const designator = priorClaims.find((c) => c.name === 'appDesignator');
+    // After a claimed designator, patterns 1–4 start at the end of that token.
+    const unitSearchFrom = designator ? designator.hi : 0;
     let best = null;
     spec.decode.forEach((pat, i) => {
       // The bare number (last) is a fallback, used only when no unit-bearing value matches.
       if (best && kinds[i] === 'bare') return;
       const kind = kinds[i];
+      const searchFrom = kind === 'bare' ? 0 : unitSearchFrom;
       const m = firstValidMatch(
         pat,
         freetext,
@@ -392,6 +397,7 @@ function decodeConvention(name, freetext, codes, claimed) {
           return true;
         },
         claimed,
+        searchFrom,
       );
       // First by position; on a tie the earlier pattern (already in best) wins.
       if (m && (!best || m.index < best.m.index)) best = { m, kind };
@@ -442,7 +448,7 @@ function decodeClaims(input) {
   const claims = [];
   const claimed = new Set();
   for (const name of DECODE_ORDER) {
-    const result = decodeConvention(name, env.freetext, env.codes, claimed);
+    const result = decodeConvention(name, env.freetext, env.codes, claimed, claims);
     if (!result) continue;
     claims.push({ name, ...result });
     claimRange(claimed, result.lo, result.hi);

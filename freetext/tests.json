@@ -539,6 +539,62 @@
     "canonical": "MECP/2/R03 U04 eta 45"
   },
   {
+    "title": "Duration: a canonical minute duration after designator eta still decodes",
+    "input": "MECP/2/R03 U04 eta 45min",
+    "expect": { "appDesignator": "eta", "duration": 45 },
+    "message": { "severity": 2, "codes": ["R03", "U04"], "freetext": "" },
+    "canonical": "MECP/2/R03 U04 eta 45min"
+  },
+  {
+    "title": "Duration: a canonical hour duration after designator eta still decodes",
+    "input": "MECP/2/R03 U04 eta 2h",
+    "expect": { "appDesignator": "eta", "duration": 120 },
+    "message": { "severity": 2, "codes": ["R03", "U04"], "freetext": "" },
+    "canonical": "MECP/2/R03 U04 eta 2h"
+  },
+  {
+    "title": "Duration: a canonical hour-and-minute duration after designator eta still decodes",
+    "input": "MECP/2/R03 U04 eta 1h30min",
+    "expect": { "appDesignator": "eta", "duration": 90 },
+    "message": { "severity": 2, "codes": ["R03", "U04"], "freetext": "" },
+    "canonical": "MECP/2/R03 U04 eta 1h30min"
+  },
+  {
+    "title": "Duration: a canonical day duration after designator eta still decodes",
+    "input": "MECP/2/R03 U04 eta 2d",
+    "expect": { "appDesignator": "eta", "duration": 2880 },
+    "message": { "severity": 2, "codes": ["R03", "U04"], "freetext": "" },
+    "canonical": "MECP/2/R03 U04 eta 2d"
+  },
+  {
+    "title": "Duration: after designator eta the first unit-bearing value by position wins",
+    "input": "MECP/2/R03 U04 eta 45min 2h",
+    "expect": { "appDesignator": "eta", "duration": 45 },
+    "message": { "severity": 2, "codes": ["R03", "U04"], "freetext": "2h" },
+    "canonical": "MECP/2/R03 U04 eta 45min 2h"
+  },
+  {
+    "title": "Duration: spaced hours and minutes after designator eta are combined",
+    "input": "MECP/2/R03 U04 eta 1h 30min",
+    "expect": { "appDesignator": "eta", "duration": 90 },
+    "message": { "severity": 2, "codes": ["R03", "U04"], "freetext": "" },
+    "canonical": "MECP/2/R03 U04 eta 1h30min"
+  },
+  {
+    "title": "Duration: a unit-bearing duration after designator rem still decodes",
+    "input": "MECP/2/R03 U04 rem 45min",
+    "expect": { "appDesignator": "rem", "duration": 45 },
+    "message": { "severity": 2, "codes": ["R03", "U04"], "freetext": "" },
+    "canonical": "MECP/2/R03 U04 rem 45min"
+  },
+  {
+    "title": "Duration: a leading number in a claimed coordinate list is not a duration",
+    "input": "MECP/2/R03 4,1.5,2.5",
+    "expect": { "gps": { "lat": 1.5, "lon": 2.5 }, "duration": null },
+    "message": { "severity": 2, "codes": ["R03"], "freetext": "4," },
+    "canonical": "MECP/2/R03 1.5,2.5 4,"
+  },
+  {
     "title": "GPS: an out-of-range position is skipped and the next valid one is used",
     "input": "MECP/3/L06 95.0,200.0 47.3,8.5",
     "expect": { "gps": { "lat": 47.3, "lon": 8.5 } },
