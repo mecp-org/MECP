@@ -20,6 +20,7 @@
  * - Checks that encode() refuses structured freetext whose first token after the codes
  *   would be a code, and still emits the legal rewrite and non-code-prefix forms
  * - Checks that encode() refuses an app designator without a U code
+ * - Checks that encode() trims §6.6 whitespace from both ends of the freetext
  * - When require(esm) is enabled, checks that require('@mecp/mecp') loads the same module
  */
 import { readFileSync } from 'node:fs';
@@ -370,6 +371,10 @@ function runSuite() {
     },
     { fields: { severity: 0, codes: ['A00'], appDesignator: 'a' }, ok: false, token: 'U code' },
     { fields: { severity: 0, codes: ['U04'], appDesignator: 'a' }, ok: true, text: 'MECP/0/U04 a' },
+    { fields: { severity: 0, codes: ['A00'], freetext: ' help ' }, ok: true, text: 'MECP/0/A00 help' },
+    { fields: { severity: 0, codes: ['A00'], freetext: '\u00a0help\t' }, ok: true, text: 'MECP/0/A00 help' },
+    { fields: { severity: 0, codes: ['A00'], freetext: ' ' }, ok: true, text: 'MECP/0/A00' },
+    { fields: { severity: 0, codes: ['A00'], freetext: 'a\tb' }, ok: false, token: 'tab' },
   ];
   for (const t of encodeCases) {
     const got = encode(t.fields);
