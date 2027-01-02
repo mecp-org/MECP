@@ -36,7 +36,7 @@ if (composed.ok) {
 
 `decode` returns `null` when the input is not an MECP message. A successful result includes `raw`, `normalized`, `canonical`, claim spans, and remaining freetext.
 
-`encode` writes §6.6 canonical form. It refuses a non-conforming string and any string over 200 UTF-8 bytes. It also refuses structured input whose first token after the codes would be a code, such as `freetext: "I75 blocked"` after `T01`; rewrite that token (`I-75`) or put a non-code token first.
+`encode` writes §6.6 canonical form. It removes §6.6 whitespace from both ends of `freetext`. It refuses a non-conforming string and any string over 200 UTF-8 bytes. It also refuses structured input whose first token after the codes would be a code, such as `freetext: "I75 blocked"` after `T01`; rewrite that token (`I-75`) or put a non-code token first.
 
 `canonicalDuration(minutes)` gives the §6.6 form of a duration, for showing a decoded `conventions.duration`: `canonicalDuration(90)` is `1h30min`. It returns `null` unless `minutes` is a whole number from 1 to 2147483647.
 

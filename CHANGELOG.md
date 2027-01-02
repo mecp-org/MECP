@@ -16,6 +16,7 @@ All notable changes to MECP will be documented in this file.
 - Add `tests.json` vectors for canonical durations `1h`, `1h1min`, and `1d`
 - `@mecp/mecp` exports a `default` condition, so CommonJS consumers such as Playwright and Jest can `require` it
 - `@mecp/mecp` `encode()` refuses an app designator without a `U` code, which it emitted as freetext: `appDesignator: 'a'` with `A00` gave `MECP/0/A00 a`
+- `@mecp/mecp` `encode()` removes §6.6 whitespace from both ends of the freetext instead of refusing a leading or trailing space: `freetext: 'help '` with `A00` gives `MECP/0/A00 help`
 - Add a `tests.json` vector for characters above U+FFFF before a claimed timestamp
 - Replace the 800-code oversize `tests.json` vector with a 16-code envelope case. The suite no longer requires a decoder to retain every code of an oversize many-codes input; §6.1 still says an oversize decode SHOULD parse ([#128](https://github.com/mecp-org/MECP/issues/128))
 

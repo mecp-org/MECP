@@ -141,6 +141,12 @@ function trimTrailingDecodeSpace(input) {
   return input.slice(0, end);
 }
 
+function trimDecodeSpace(input) {
+  let start = 0;
+  while (start < input.length && isDecodeSpace(input[start])) start += 1;
+  return trimTrailingDecodeSpace(input.slice(start));
+}
+
 function isCodeAt(text, index) {
   return index + 3 <= text.length && CODE_RE.test(text.slice(index, index + 3));
 }
@@ -711,11 +717,9 @@ export function encode(fields = {}, limit = maxMessageBytes) {
     conventions.duration = duration;
   }
 
-  const freetext = fields.freetext == null ? '' : String(fields.freetext);
+  const freetext = trimDecodeSpace(fields.freetext == null ? '' : String(fields.freetext));
   if (FORBIDDEN_ENCODE.test(freetext)) return fail('Freetext must not contain a line break or a byte-order mark.');
-  if (freetext && (freetext.startsWith(' ') || freetext.endsWith(' ') || freetext.includes('\t'))) {
-    return fail('Freetext must not begin or end with a space, and must not contain a tab.');
-  }
+  if (freetext.includes('\t')) return fail('Freetext must not contain a tab.');
 
   const text = encodeMessage({ severity, codes, freetext }, conventions);
   const postCode = firstTokenAfterCodes(text, severity, codes);
